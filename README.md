@@ -1,8 +1,22 @@
 # RAMS Park 3D
 
-Prototyp einer interaktiven 3D-Web-App des Galatasaray-Stadions (Three.js, eine HTML-Datei).
+Interaktive 3D-Web-App des Galatasaray-Stadions (Three.js, Vite).
 
-- Stadion mit 84 Blöcken (Nummern laut gsplan.org), Sitzsuche, Sitzperspektive, Patlat (Explosionsansicht), Nachtmodus
-- Geometrie parametrisch; nicht belegte Werte sind geschätzt (siehe "Was ist geschätzt?" in der App)
-- Sitzbreite wird auf die offizielle Kapazität 53.978 kalibriert
-- Ordner `private/` ist für Material ohne Weitergaberecht und wird von Git ignoriert
+## Starten
+```
+npm install
+npm run dev      # Entwicklung
+npm run build    # fertige Seite in dist/
+```
+
+## Aufbau
+- `index.html` – Oberfläche
+- `src/app.js` – Stadion, Sitze, Umgebung, Bedienung, Spieltag
+- `src/moments.js` – nachgestellte Tore (Daten: Ballflug, Laufwege)
+- `src/rig.js` – Spielerfiguren mit Lauf- und Jubelanimation
+- `src/store.js` – Speicher im Browser (eigene Klänge, eigene Fotos)
+- `public/data/umgebung.json` – Gebäude, Straßen, Bäume, Gelände (Overture Maps ODbL, GEM-15 CC BY 4.0)
+- `public/data/blocks.json` – 84 Blöcke (Nummern laut gsplan.org)
+
+Nicht belegte Werte sind geschätzt; die App listet sie unter „Was ist geschätzt?“.
+Der Ordner `private/` ist für Material ohne Weitergaberecht und wird von Git ignoriert.
