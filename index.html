@@ -24,12 +24,21 @@ h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0
 <body>
 <style>
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-header{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 22px;background:linear-gradient(rgba(18,7,8,.85),rgba(18,7,8,0));pointer-events:none;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-header h1{font-size:34px;color:#fff}header h1 b{color:var(--yel)}
-header p{margin:0;color:var(--mute);font-size:14px}
+header{position:fixed;top:0;left:0;right:0;z-index:3;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(rgba(18,7,8,.92),rgba(18,7,8,.55) 75%,rgba(18,7,8,0));pointer-events:none}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:30px;color:#fff}header h1 b{color:var(--yel)}
+header p{margin:2px 0 0;color:var(--mute);font-size:13px}
+header button{pointer-events:auto}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs button{flex:1;max-width:180px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff}
+#bSaved{background:rgba(255,255,255,.08);font-weight:600}
 </style>
 <canvas id="c" aria-label="3D-Ansicht des Stadions"></canvas>
-<header><h1>RAMS Park <b>3D</b></h1><p id="stat">Prototyp · Maße teils geschätzt</p></header>
+<header>
+<div class="hd"><div><h1>RAMS Park <b>3D</b></h1><p>Seyrantepe · İstanbul · Prototyp</p></div><button id="bSaved" aria-label="Meine Plätze">★ <span id="nSaved">0</span></button></div>
+<div class="tabs" role="tablist"><button role="tab" data-tab="3d" aria-selected="true">3D-Stadion</button><button role="tab" data-tab="plan" aria-selected="false">Tribünenplan</button></div>
+</header>
 
 <style>
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:16px;text-align:center;background:var(--bg);z-index:9;transition:opacity .5s}
@@ -41,70 +50,87 @@ header p{margin:0;color:var(--mute);font-size:14px}
 <div id="load"><div class="ring"></div><p id="loadMsg">Lade 3D-Bibliothek …</p></div>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);overflow-x:auto;background:linear-gradient(rgba(18,7,8,0),rgba(18,7,8,.9) 40%)}
-nav button{flex:none;font-weight:600}
-nav button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-#back{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);background:var(--panel);font-weight:600}
+#zoom{position:fixed;right:10px;top:calc(var(--ht,130px) + 12px);display:grid;gap:8px;z-index:2}
+#zoom button{width:44px;padding:0;background:var(--panel);font-size:20px}
+#chips{position:fixed;left:0;right:0;bottom:var(--pb,170px);display:flex;gap:8px;padding:8px 12px;overflow-x:auto;z-index:2}
+#chips button{flex:none;background:var(--panel);font-weight:600;font-size:15px}
+#chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+#seatbar{position:fixed;left:12px;right:64px;top:calc(var(--ht,130px) + 4px);display:flex;gap:8px;flex-wrap:wrap;z-index:2}
+#seatbar button{background:var(--panel);font-weight:600}
 </style>
-<nav id="bar" aria-label="Steuerung">
-<button data-a="find" class="pri">Sitz suchen</button>
-<button data-a="boom" aria-pressed="false">Patlat</button>
+<div id="zoom"><button data-z="in" aria-label="Näher">+</button><button data-z="out" aria-label="Weiter weg">−</button><button data-z="reset" aria-label="Zurücksetzen">⟲</button></div>
+<div id="chips">
+<button data-a="boom" aria-pressed="false">Tribünen öffnen</button>
 <button data-a="roof" aria-pressed="true">Dach</button>
 <button data-a="night" aria-pressed="false">Nacht</button>
-<button data-a="home">Übersicht</button>
+<button data-a="env" aria-pressed="true">Umgebung</button>
 <button data-a="info">Was ist geschätzt?</button>
-</nav>
-<button id="back" hidden>← Zurück zur Übersicht</button>
-
-<style>
-.sheet{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:440px;margin-inline:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(8px);box-shadow:0 12px 40px rgba(0,0,0,.5)}
-.sheet .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.sheet h2{font-size:30px}
-.sheet small{color:var(--yel);font-weight:600;letter-spacing:.02em}
-.sheet p{margin:4px 0 0;color:var(--mute)}
-.x{width:44px;padding:0;font-size:22px;flex:none}
-.sheet .go{width:100%;margin-top:14px}
-.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
-label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-select,input{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#1f0e11;padding:0 10px;width:100%}
-#fHint{min-height:1.4em;font-size:14px}
-#fHint.err{color:#ff8a8a}
-</style>
-<aside id="seat" class="sheet" hidden aria-live="polite">
-<div class="top"><div><small id="sStand"></small><h2 id="sTitle"></h2><p id="sMeta"></p><p id="sCat"></p></div><button class="x" id="sClose" aria-label="Schließen">×</button></div>
-<button class="pri go" id="sView">Koltuktan bak – Sicht vom Platz</button>
-</aside>
-
-<form id="find" class="sheet" hidden>
-<div class="top"><h2>Sitz suchen</h2><button type="button" class="x" id="fClose" aria-label="Schließen">×</button></div>
-<div class="grid">
-<label>Block<select id="fBlock"></select></label>
-<label>Reihe<input id="fRow" type="number" inputmode="numeric" min="1" value="1"></label>
-<label>Platz<input id="fSeat" type="number" inputmode="numeric" min="1" value="1"></label>
 </div>
-<p id="fHint"></p>
-<button class="pri go" type="submit">Platz zeigen</button>
-</form>
+<div id="seatbar" hidden><button id="back">← Zum Block</button><button id="save">Platz speichern</button></div>
 
 <style>
-#info{max-height:min(70vh,560px);overflow:auto}
-#info ul{margin:10px 0 0;padding-left:18px;color:var(--mute)}
-#info li{margin-bottom:6px}
-#info a{color:var(--yel)}
+#plan{position:fixed;left:0;right:0;top:var(--ht,130px);bottom:var(--pb,170px);background:var(--bg);z-index:1;padding:8px}
+#plan svg{width:100%;height:100%;display:block}
+.blk{cursor:pointer}.blk polygon{fill:#8e1029;stroke:#120708;stroke-width:.7}
+.tM polygon{fill:#64091d}.tU polygon{fill:#b3122e}
+.blk.on polygon{fill:var(--yel)}
+.blk text{font:600 3.6px Barlow,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.blk.on text{fill:#2a0b0f}
+.pitch{fill:#3d8a3f}.sur{fill:#2b5f30}.ln{stroke:rgba(255,255,255,.8);stroke-width:.4;fill:none}
+.stl{font:700 7px "Barlow Condensed",sans-serif;fill:var(--yel);text-anchor:middle;dominant-baseline:central}
+</style>
+<section id="plan" hidden aria-label="Tribünenplan"><svg id="planSvg" viewBox="-124 -134 248 268" role="img" aria-label="Tribünenplan mit allen Blöcken"></svg></section>
+
+<style>
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:var(--panel);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+.sel4{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr);gap:6px;max-width:640px;margin:auto}
+label{display:grid;gap:3px;font-size:12px;color:var(--mute)}
+select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#1f0e11;padding:0 6px;width:100%}
+#pInfo{margin:8px auto 0;max-width:640px;font-size:14px;color:var(--mute)}
+#view{display:block;width:100%;max-width:640px;margin:8px auto 0;background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+</style>
+<footer id="panel">
+<div class="sel4">
+<label>Tribüne<select id="sT"></select></label>
+<label>Block<select id="sB"></select></label>
+<label>Reihe<select id="sR"></select></label>
+<label>Platz<select id="sS"></select></label>
+</div>
+<p id="pInfo"></p>
+<button id="view">Koltuktan bak – Sicht vom Platz</button>
+</footer>
+
+<style>
+.sheet{position:fixed;left:12px;right:12px;bottom:calc(var(--pb,170px) + 8px);max-width:460px;margin-inline:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(8px);box-shadow:0 12px 40px rgba(0,0,0,.5);z-index:4;max-height:calc(100vh - var(--pb,170px) - var(--ht,130px) - 20px);overflow:auto}
+.sheet .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sheet h2{font-size:28px}
+.x{width:44px;padding:0;font-size:22px;flex:none}
+.sheet ul{margin:10px 0 0;padding-left:18px;color:var(--mute)}
+.sheet li{margin-bottom:6px}
+.sheet a{color:var(--yel)}
+#svList{list-style:none;padding:0}#svList button{width:100%;text-align:left}
+#stat{color:var(--ink);margin:6px 0 0}
 </style>
 <aside id="info" class="sheet" hidden>
 <div class="top"><h2>Was ist geschätzt?</h2><button class="x" id="iClose" aria-label="Schließen">×</button></div>
+<p id="stat"></p>
 <ul>
 <li>Blocknummern und ihre Reihenfolge stammen von gsplan.org; Lage und Breite der Blöcke sind angenähert.</li>
 <li>Reihen: Unterrang 37, Mittelrang 8, Oberrang 27 an den Längsseiten und 25 hinter den Toren (Arbeitsannahme).</li>
-<li>Sitzbreite wird so berechnet, dass die Gesamtzahl zur offiziellen Kapazität von 53.978 passt.</li>
+<li>Sitzbreite wird so berechnet, dass die Gesamtzahl zur offiziellen Kapazität von 53.978 passt. Die Gästeblöcke 418–421 sind so schmal gesetzt, dass sie zusammen etwa 2.650 Plätze haben (Wikipedia).</li>
 <li>Sitznummern laufen pro Block und Reihe von links nach rechts, vom Platz aus gesehen; echte Nummern laufen teils blockübergreifend.</li>
 <li>Der gelbe Schriftzug sitzt im Unterrang Doğu, gegenüber von Spielertunnel und Bänken. Seine genaue Breite und Höhe sind geschätzt.</li>
 <li>Dachhöhe, Dachneigung, Fassade, Anzeigetafeln und Fachwerk sind aus Fotos angenähert.</li>
-<li>Mundlöcher sitzen mittig in jedem Block (Unterrang Reihe 13–18, Oberrang Reihe 10–13), Treppen in jedem Gang zwischen den Blöcken: Lage geschätzt.</li>
-<li>Spielertunnel und Trainerbänke stehen an der Batı-Seite, gegenüber dem Schriftzug; Form und Maße sind geschätzt.</li>
+<li>Mundlöcher sitzen mittig in jedem Block (Unterrang Reihe 13–18, Oberrang Reihe 10–13), Treppen in jedem Gang: Lage geschätzt.</li>
+<li>Spielertunnel und Trainerbänke stehen an der Batı-Seite; Form und Maße sind geschätzt.</li>
+<li>Umgebung und Ausrichtung (Längsachse ca. 34° aus Nord) aus Kartendaten. Viele Gebäude haben dort keine Höhe; sie stehen dann mit 6 m da. Das Gelände ist flach, obwohl das Stadion an einem Hang liegt.</li>
 <li>Quellen: <a href="https://www.galatasaray.org">galatasaray.org</a>, <a href="https://gsplan.org">gsplan.org</a>, <a href="https://de.wikipedia.org/wiki/Rams_Park">Wikipedia</a>.</li>
+<li>Kartendaten: © Overture Maps Foundation (ODbL); Baumhöhen: Meta und WRI (CC BY 4.0); Export über topoexport.com.</li>
 </ul>
+</aside>
+<aside id="saved" class="sheet" hidden>
+<div class="top"><h2>Meine Plätze</h2><button class="x" id="svClose" aria-label="Schließen">×</button></div>
+<ul id="svList"></ul>
 </aside>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -160,13 +186,15 @@ const ptf=(fi,d)=>{const i=Math.floor(fi),f=fi-i,[ax,az]=pt(i,d),[bx,bz]=pt(i+1,
 const tIdx=t=>t/TAU*NS;
 
 /* ---------- Blöcke verteilen ---------- */
+/* Gästeblöcke schmaler, damit sie zusammen ca. 2.650 Plätze haben (Wikipedia) */
+const AWAY={'418':.8,'419':.8,'420':.8,'421':.8};
 const blocks=[],aisles=[];
 for(const tier of TIERS)for(const sk of ['W','N','E','S']){
   const st=STANDS[sk],ids=BL[tier.key][sk],i0=Math.round(tIdx(st.t0)),i1=Math.round(tIdx(st.t1));
   const dm=tier.d0+tier.tread*10,cum=[0];
   for(let i=i0;i<i1;i++){const[a,b]=pt(i,dm),[c,d]=pt(i+1,dm);cum.push(cum[cum.length-1]+Math.hypot(c-a,d-b))}
   const at=s=>{let lo=0,hi=cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;cum[m]<s?lo=m:hi=m}return i0+lo+(s-cum[lo])/((cum[hi]-cum[lo])||1)};
-  const G=1.4,ws=ids.map(id=>id.endsWith('V')?.5:1),W=ws.reduce((a,b)=>a+b,0),use=cum[cum.length-1]-G*ids.length;
+  const G=1.4,ws=ids.map(id=>id.endsWith('V')?.5:AWAY[id]||1),W=ws.reduce((a,b)=>a+b,0),use=cum[cum.length-1]-G*ids.length;
   let s=G/2;
   ids.forEach((id,j)=>{const len=use*ws[j]/W;blocks.push({id,tier,stand:sk,a:at(s),b:at(s+len),rows:[],cat:cat(id)});s+=len+G;aisles.push({tier,fi:at(Math.min(s-G/2,cum[cum.length-1]))})});
 }
@@ -209,7 +237,7 @@ say('Baue Spielfeld …');await tick();
 {
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),new THREE.MeshLambertMaterial({color:0x7b7d7a}));
   ground.rotation.x=-PI/2;ground.position.y=-.06;scene.add(ground);
-  const g=geo();strip(g,58,.15,96,.15,col(0xbdb8ae));strip(g,-0.6,.02,0,.02,col(0x2d6331));scene.add(mesh(g,concrete));
+  const g=geo();strip(g,58,.04,80,.04,col(0xbdb8ae));strip(g,-0.6,.02,0,.02,col(0x2d6331));scene.add(mesh(g,concrete));
   const sh=new THREE.Shape();for(let i=0;i<NS;i+=8){const[x,z]=pt(i,0);i?sh.lineTo(x,-z):sh.moveTo(x,-z)}
   const surround=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({color:0x2f6b34}));
   surround.rotation.x=-PI/2;surround.position.y=.02;scene.add(surround);
@@ -313,7 +341,7 @@ for(const t of TIERS){const T=S[t.key],n=T.yaw.length;total+=n;
   for(let i=0;i<n;i++){dummy.position.set(T.pos[3*i],T.pos[3*i+1],T.pos[3*i+2]);dummy.rotation.set(0,T.yaw[i],0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);
     const v=.94+((i*7919)%13)/100;tmpC.copy(T.ref[i].c).multiplyScalar(v);m.setColorAt(i,tmpC)}
   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;T.mesh=m;groups[t.key].add(m)}
-$('#stat').textContent=`Prototyp · ${total.toLocaleString('de-DE')} Sitze im Modell · Sitzbreite ${SW.toFixed(2).replace('.',',')} m (kalibriert) · Maße teils geschätzt`;
+$('#stat').textContent=`${total.toLocaleString('de-DE')} Sitze im Modell · Sitzbreite ${SW.toFixed(2).replace('.',',')} m (kalibriert) · Maße teils geschätzt`;
 
 /* ---------- Treppen, Mundlöcher, Tunnel, Bänke ---------- */
 say('Baue Treppen und Mundlöcher …');await tick();
@@ -338,12 +366,13 @@ say('Baue Treppen und Mundlöcher …');await tick();
   }
   /* Spielertunnel und Trainerbänke an der Batı-Seite (Lage laut Efe gegenüber dem Schriftzug, Maße geschätzt) */
   const red=new THREE.MeshLambertMaterial({color:0xa90432}),wht=new THREE.MeshLambertMaterial({color:0xf2efea}),glass=new THREE.MeshLambertMaterial({color:0xdfe8ee,transparent:true,opacity:.45,depthWrite:false});
+  const blk=new THREE.MeshLambertMaterial({color:0x1a1a1c}),yel=new THREE.MeshLambertMaterial({color:0xe9a81a});
   const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);groups.L.add(o);return o};
   box(5,3,4.6,red,-39.4,1.5,0);box(5.1,.25,4.7,wht,-39.4,3.1,0);box(.1,2.4,3.6,darkMat,-36.86,1.3,0);
   for(const s of [1,-1]){const z=s*10.5;
     box(2.2,.35,7,wht,-37.6,.18,z);box(.15,1.9,7,red,-38.65,1.1,z);box(2.4,.08,7.2,glass,-37.5,2.05,z);
     for(const e of [-1,1])box(2.2,1.9,.08,glass,-37.6,1.1,z+e*3.5);
-    box(.55,.5,6.6,red,-38.2,.6,z);box(.12,.55,6.6,red,-38.45,1.05,z)}
+    box(.6,.5,6.6,blk,-38.1,.6,z);box(.14,.7,6.6,blk,-38.42,1.1,z);box(.05,1.2,6.6,yel,-38.56,1.25,z)}
 }
 
 /* ---------- Dach ---------- */
@@ -353,9 +382,11 @@ const roofUnder=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x0000
 const fasciaMat=new THREE.MeshLambertMaterial({color:0xeae6e0,side:THREE.DoubleSide,emissive:0x000000});
 {
   const solar=tex(256,256,(x,w,h)=>{x.fillStyle='#1b2a44';x.fillRect(0,0,w,h);x.strokeStyle='#8f9bb0';x.lineWidth=3;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*w/4,0);x.lineTo(i*w/4,h);x.stroke();x.beginPath();x.moveTo(0,i*h/4);x.lineTo(w,i*h/4);x.stroke()}x.fillStyle='rgba(255,255,255,.06)';x.fillRect(0,0,w/2,h/2)},true);
-  solar.repeat.set(1,8);
-  const top=geo();strip(top,15,roofY(15)+.05,61,roofY(61)+.05,col(0xffffff),4,140);
+  solar.repeat.set(1,5);
+  const top=geo();strip(top,20,roofY(20)+.06,53,roofY(53)+.06,col(0xffffff),4,140);
   groups.roof.add(mesh(top,new THREE.MeshLambertMaterial({map:solar,vertexColors:true,side:THREE.BackSide})));
+  const rim=geo();strip(rim,15,roofY(15)+.04,20,roofY(20)+.04,col(0xf2f0ec));strip(rim,53,roofY(53)+.04,61,roofY(61)+.04,col(0xf2f0ec));
+  groups.roof.add(mesh(rim,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.BackSide})));
   const under=geo();strip(under,15,roofY(15),61,roofY(61),col(0xd9d4cc));groups.roof.add(mesh(under,roofUnder));
   const clear=geo();strip(clear,6,roofY(6),15,roofY(15),col(0xffffff));
   groups.roof.add(mesh(clear,new THREE.MeshLambertMaterial({color:0xf3f5f7,transparent:true,opacity:.45,side:THREE.DoubleSide,vertexColors:true,depthWrite:false})));
@@ -385,100 +416,180 @@ const fasciaMat=new THREE.MeshLambertMaterial({color:0xeae6e0,side:THREE.DoubleS
     const back=new THREE.Mesh(new THREE.BoxGeometry(20.6,7.6,1),new THREE.MeshLambertMaterial({color:0x222222}));back.position.set(0,37,s*(BZ+27.6));groups.roof.add(back)}
 }
 
-/* ---------- Fassade ---------- */
+/* ---------- Fassade (nach Außenfotos angenähert) ---------- */
+const strutMat=new THREE.MeshLambertMaterial({color:0xd9d4cc,emissive:0x000000});
 {
-  const g=geo();strip(g,58,0,58,39.5,col(0x5b5f66));strip(g,58,39.5,61,42.5,col(0x5b5f66));
+  const g=geo(),pod=col(0x4b4f55),rec=col(0x34373c),con=col(0xd6d0c6);
+  strip(g,58,0,58,14,pod);strip(g,56.5,15.6,56.5,41.5,rec);strip(g,56.5,41.5,61,42.6,rec);
+  strip(g,56.5,14,60.2,14,con);strip(g,56.5,15.6,60.2,15.6,con);strip(g,60.2,14,60.2,15.6,con);strip(g,60.2,15.6,60.2,16.7,con);strip(g,58,14,56.5,14,pod);
   groups.fac.add(mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
-  const glow=geo();strip(glow,58.3,38.6,58.3,39.4,col(0xffffff));
+  const bandTex=tex(512,64,(x,w,h)=>{x.fillStyle='#4b4f55';x.fillRect(0,0,w,h);x.fillStyle='#9fb4c4';for(let i=0;i<8;i++)x.fillRect(i*64+6,22,52,18)},true);
+  const band=geo();strip(band,58.05,6,58.05,9,col(0xffffff),4,60);groups.fac.add(mesh(band,new THREE.MeshLambertMaterial({map:bandTex,vertexColors:true,side:THREE.DoubleSide})));
+  const glow=geo();strip(glow,60.25,15.8,60.25,16.5,col(0xffffff));
   window.glowMat=new THREE.MeshBasicMaterial({color:0x6a6e74,vertexColors:true,side:THREE.DoubleSide});groups.fac.add(mesh(glow,glowMat));
-  const cyl=new THREE.CylinderGeometry(.55,.55,1,8),n=56,im=new THREE.InstancedMesh(cyl,new THREE.MeshLambertMaterial({color:0xdedad4}),n),up=new THREE.Vector3(0,1,0);
-  for(let k=0;k<n;k++){const i=Math.round(k*NS/n),[ax,az]=pt(i,51),[bx,bz]=pt(i,60.5),a=new THREE.Vector3(ax,0,az),b=new THREE.Vector3(bx,43,bz),dir=b.clone().sub(a),len=dir.length();
-    dummy.position.copy(a).add(b).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,dir.normalize());dummy.scale.set(1,len,1);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix)}
+  /* V-Streben vom Umgang zum Dachrand */
+  const n=64,cyl=new THREE.CylinderGeometry(.42,.42,1,8),im=new THREE.InstancedMesh(cyl,strutMat,n*2),up=new THREE.Vector3(0,1,0);let q=0;
+  for(let k=0;k<n;k++){const i=Math.round(k*NS/n),j=Math.round((k+.5)*NS/n),[ax,az]=pt(i,59),a=new THREE.Vector3(ax,15.6,az);
+    for(const jj of [Math.round((k-.5)*NS/n),j]){const[bx,bz]=pt(jj,60.8),b=new THREE.Vector3(bx,42.6,bz),dir=b.clone().sub(a),len=dir.length();
+      dummy.position.copy(a).add(b).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,dir.normalize());dummy.scale.set(1,len,1);dummy.updateMatrix();im.setMatrixAt(q++,dummy.matrix)}}
   dummy.scale.set(1,1,1);dummy.quaternion.identity();groups.fac.add(im);
+  /* Treppentürme */
+  const tw=new THREE.MeshLambertMaterial({color:0x5a5e64});
+  for(let k=0;k<12;k++){const[x,z]=pt(Math.round((k+.5)*NS/12),62.5),c=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,14,24),tw);c.position.set(x,7,z);groups.fac.add(c)}
+  /* Schriftzug RAMS PARK an der Doğu-Seite (Haupteingang zum Vorplatz, Lage aus Karte und Fotos geschätzt) */
+  const st=tex(1024,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#ffffff';x.font='700 104px "Barlow Condensed",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('RAMS PARK',w/2,h/2+4)});
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(30,3.75),new THREE.MeshBasicMaterial({map:st,transparent:true}));const[sx,sz]=pt(0,60.4);sg.position.set(sx,20,sz);sg.rotation.y=PI/2;groups.fac.add(sg);
   /* Tribünen-Schilder */
   for(const[k,st]of Object.entries(STANDS)){const t=tex(512,128,(x,w,h)=>{x.fillStyle='rgba(169,4,50,.92)';x.fillRect(0,0,w,h);x.fillStyle='#fdb912';x.font='700 96px "Barlow Condensed",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(st.lab,w/2,h/2+4)});
     const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t}));const[x,z]=pt(tIdx((st.t0+st.t1)/2),74);s.position.set(x,54,z);s.scale.set(22,5.5,1);groups.fac.add(s)}
 }
 
+/* ---------- Umgebung aus Kartendaten (Overture, ODbL) ---------- */
+say('Lade Umgebung …');await tick();
+const env=new THREE.Group();scene.add(env);
+try{const res=await fetch('data/umgebung.json');if(!res.ok)throw new Error(res.status);buildEnv(await res.json())}catch(e){console.warn('Umgebung nicht geladen',e)}
+function buildEnv(U){
+  const phi=U.bearing*PI/180,c=Math.cos(phi),s=Math.sin(phi);env.rotation.y=phi;
+  const inStad=(x,z)=>{const X=x*c+z*s,Z=-x*s+z*c;return (X/101)**2+(Z/121)**2<1};
+  const shape=(rings)=>{const sh=new THREE.Shape(),o=rings[0];for(let i=0;i<o.length;i+=2)i?sh.lineTo(o[i],-o[i+1]):sh.moveTo(o[i],-o[i+1]);
+    for(const r of rings.slice(1)){const p=new THREE.Path();for(let i=0;i<r.length;i+=2)i?p.lineTo(r[i],-r[i+1]):p.moveTo(r[i],-r[i+1]);sh.holes.push(p)}return sh};
+  const bg=[];
+  for(const[h,mh,rings]of U.buildings){if(rings[0].length<6||inStad(rings[0][0],rings[0][1]))continue;
+    const g=new THREE.ExtrudeGeometry(shape(rings),{depth:Math.max(2,h-mh),bevelEnabled:false});g.rotateX(-PI/2);g.translate(0,mh,0);g.clearGroups();bg.push(g)}
+  if(bg.length)env.add(new THREE.Mesh(mergeGeometries(bg),new THREE.MeshLambertMaterial({color:0xe2dbcf})));
+  for(const[key,color,y]of [['green',0x86a86e,.06],['water',0x5b8fb3,.05]]){const gs=U[key].filter(r=>!inStad(r[0][0],r[0][1])).map(r=>{const g=new THREE.ShapeGeometry(shape(r));g.rotateX(-PI/2);g.translate(0,y,0);return g});
+    if(gs.length)env.add(new THREE.Mesh(mergeGeometries(gs),new THREE.MeshLambertMaterial({color})))}
+  const rd=geo(),RC={Highway:[0x46474b,.16],Major:[0x55565a,.14],Minor:[0x66676a,.12],Service:[0x707174,.11],Footway:[0xcdc6ba,.09]};
+  const ribbon=(pts,w,y,cl)=>{for(let i=0;i+3<pts.length;i+=2){const ax=pts[i],az=pts[i+1],bx=pts[i+2],bz=pts[i+3];if(inStad(ax,az)&&inStad(bx,bz))continue;
+    const l=Math.hypot(bx-ax,bz-az)||1,nx=-(bz-az)/l*w/2,nz=(bx-ax)/l*w/2,b=rd.p.length/3;
+    rd.p.push(ax+nx,y,az+nz,bx+nx,y,bz+nz,ax-nx,y,az-nz,bx-nx,y,bz-nz);for(let k=0;k<4;k++)rd.c.push(cl.r,cl.g,cl.b);rd.uv.push(0,0,1,0,0,1,1,1);rd.i.push(b,b+1,b+2,b+1,b+3,b+2)}};
+  for(const[w,t,pts]of U.roads){const[h,y]=RC[t]||RC.Minor;ribbon(pts,t==='Footway'?Math.min(w,3):w,y,col(h))}
+  for(const pts of U.rails)ribbon(pts,3,.17,col(0x6b5a4e));
+  if(rd.p.length)env.add(mesh(rd,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  const T=U.trees,keep=[];for(let i=0;i<T.length;i+=4)if(!inStad(T[i],T[i+1]))keep.push(i);
+  const tm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({color:0xffffff}),keep.length);
+  keep.forEach((i,k)=>{const h=Math.max(3,Math.min(30,T[i+2])),cd=Math.max(2,Math.min(18,T[i+3]));dummy.position.set(T[i],h*.6,T[i+1]);dummy.rotation.set(0,0,0);dummy.scale.set(cd/2,h*.42,cd/2);dummy.updateMatrix();tm.setMatrixAt(k,dummy.matrix);
+    tm.setColorAt(k,tmpC.setHex(0x4f7a3e).multiplyScalar(.85+((k*37)%30)/100))});
+  dummy.scale.set(1,1,1);if(keep.length)env.add(tm);
+  const nt=tex(128,128,(x,w,h)=>{x.fillStyle='#a90432';x.beginPath();x.arc(64,64,60,0,TAU);x.fill();x.fillStyle='#fff';x.font='700 84px "Barlow Condensed",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('N',64,70)});
+  const ns=new THREE.Sprite(new THREE.SpriteMaterial({map:nt}));ns.position.set(0,30,-330);ns.scale.set(22,22,1);env.add(ns);
+}
+
 /* ---------- Kamera, Auswahl, Sitzsicht ---------- */
-let mode='orbit',tween=null,yaw=0,pitch=0,sel=null,exT=0,ex=0,night=false;
+let mode='orbit',tab='3d',tween=null,yaw=0,pitch=0,sel=null,exT=0,ex=0,night=false,ignoreHash=null;
 const marker=new THREE.Mesh(new THREE.TorusGeometry(.55,.12,8,24),new THREE.MeshBasicMaterial({color:0xfdb912}));marker.rotation.x=PI/2;marker.visible=false;scene.add(marker);
 const off=k=>groups[k].position.y;
 function homePos(){const a=innerWidth/innerHeight,f=a<1?1+(1-a)*.9:1;return new THREE.Vector3(150*f,125*f,190*f)}
 function fly(pos,target,dur=1.1,after){const t=new THREE.PerspectiveCamera();t.position.copy(pos);t.lookAt(target);
   tween={p0:camera.position.clone(),p1:pos.clone(),q0:camera.quaternion.clone(),q1:t.quaternion.clone(),t:0,dur,target:target.clone(),after};controls.enabled=false}
-function seatWorld(k,i){const T=S[k];return new THREE.Vector3(T.pos[3*i],T.pos[3*i+1]+off(k),T.pos[3*i+2])}
-function select(k,i,fromHash){
+const seatBase=(k,i)=>{const T=S[k];return new THREE.Vector3(T.pos[3*i],T.pos[3*i+1],T.pos[3*i+2])};
+const seatWorld=(k,i)=>seatBase(k,i).add(new THREE.Vector3(0,off(k),0));
+
+/* Auswahl-Leiste: Tribüne · Block · Reihe · Platz */
+const sT=$('#sT'),sB=$('#sB'),sR=$('#sR'),sS=$('#sS');
+const opt=(v,t)=>`<option value="${v}">${t??v}</option>`;
+const bSort=(a,b)=>parseInt(a.id)-parseInt(b.id)||a.id.length-b.id.length;
+sT.innerHTML=['W','N','E','S'].map(k=>opt(k,STANDS[k].name)).join('');
+const fillB=()=>{sB.innerHTML=TIERS.map(t=>`<optgroup label="${t.name}">`+blocks.filter(b=>b.stand===sT.value&&b.tier===t).sort(bSort).map(b=>opt(b.id)).join('')+'</optgroup>').join('')};
+const fillR=()=>{sR.innerHTML=byId[sB.value].rows.map((n,i)=>n?opt(i+1):'').join('')};
+const fillS=()=>{const n=byId[sB.value].rows[sR.value-1]||0;sS.innerHTML=Array.from({length:n},(_,i)=>opt(i+1)).join('')};
+const choose=fl=>{const hit=lookup.get(sB.value+'|'+sR.value+'|'+sS.value);if(hit)select(...hit,{fly:fl})};
+sT.onchange=()=>{fillB();fillR();fillS();choose(true)};
+sB.onchange=()=>{fillR();fillS();choose(true)};
+sR.onchange=()=>{const v=sS.value;fillS();if(+v<=sS.options.length)sS.value=v;choose(false)};
+sS.onchange=()=>choose(false);
+
+function select(k,i,o={}){
   if(sel){S[sel[0]].mesh.setColorAt(sel[1],sel[2]);S[sel[0]].mesh.instanceColor.needsUpdate=true}
   const m=S[k].mesh,old=new THREE.Color();m.getColorAt(i,old);m.setColorAt(i,col(0xffffff));m.instanceColor.needsUpdate=true;sel=[k,i,old];
-  const[bl,row,num]=S[k].ref[i];
-  $('#sStand').textContent=STANDS[bl.stand].name+' · '+bl.tier.name;
-  $('#sTitle').textContent='Block '+bl.id;
-  $('#sMeta').textContent=`Reihe ${row} · Platz ${num}`;
-  $('#sCat').textContent=bl.cat+' · Reihe hat '+bl.rows[row-1]+' Plätze im Modell';
-  show('#seat');marker.visible=true;
+  const[bl,row,num,nx,nz]=S[k].ref[i];
+  sT.value=bl.stand;fillB();sB.value=bl.id;fillR();sR.value=row;fillS();sS.value=num;
+  $('#pInfo').textContent=`${STANDS[bl.stand].name} · ${bl.tier.name} · ${bl.cat} · Reihe ${row} hat ${bl.rows[row-1]} Plätze`;
+  marker.visible=mode==='orbit';planMark(bl.id);updSaved();
   const h='sitz-'+bl.id.toLowerCase()+'-'+row+'-'+num;if(location.hash.slice(1)!==h){ignoreHash=h;location.hash=h}
-  if(!fromHash&&mode==='orbit'){const p=seatWorld(k,i),[,, ,nx,nz]=S[k].ref[i];fly(new THREE.Vector3(p.x-nx*55,p.y+30,p.z-nz*55),p)}
+  if(mode==='seat')return seatView();
+  if(o.fly&&tab==='3d'){const p=seatWorld(k,i);fly(new THREE.Vector3(p.x-nx*55,p.y+30,p.z-nz*55),p)}
 }
-function seatView(){if(!sel)return;if(exT){setBoom(false)}
-  const[k,i]=sel,[, , ,nx,nz]=S[k].ref[i],p=seatWorld(k,i),eye=new THREE.Vector3(p.x+nx*.05,p.y+1.18,p.z+nz*.05);
+function seatView(){if(!sel)return;if(tab!=='3d')setTab('3d');if(exT)setBoom(false);
+  const[k,i]=sel,[, , ,nx,nz]=S[k].ref[i],p=seatBase(k,i),eye=new THREE.Vector3(p.x+nx*.05,p.y+1.18,p.z+nz*.05);
   const dx=-eye.x,dy=-eye.y,dz=-eye.z;yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));
   const look=eye.clone().add(new THREE.Vector3(dx,dy,dz).normalize().multiplyScalar(20));
-  hide('#seat');marker.visible=false;$('#bar').hidden=true;$('#back').hidden=false;
-  fly(eye,look,1.6,()=>{mode='seat';camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);camera.fov=62;camera.updateProjectionMatrix()})}
-function home(){if(mode==='seat'){mode='orbit';camera.fov=50;camera.updateProjectionMatrix();$('#bar').hidden=false;$('#back').hidden=true;if(sel){show('#seat');marker.visible=true}}
-  fly(homePos(),new THREE.Vector3(0,12,0),1.3)}
+  marker.visible=false;$('#chips').hidden=true;$('#seatbar').hidden=false;
+  fly(eye,look,mode==='seat'?.9:1.6,()=>{mode='seat';camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);camera.fov=62;camera.updateProjectionMatrix()})}
+function leaveSeat(){if(mode!=='seat')return;mode='orbit';camera.fov=50;camera.updateProjectionMatrix();$('#seatbar').hidden=true;$('#chips').hidden=tab!=='3d';marker.visible=!!sel}
+function home(){leaveSeat();fly(homePos(),new THREE.Vector3(0,12,0),1.3)}
+function toBlock(){leaveSeat();if(!sel)return home();const[k,i]=sel,[, , ,nx,nz]=S[k].ref[i],p=seatWorld(k,i);fly(new THREE.Vector3(p.x-nx*55,p.y+30,p.z-nz*55),p)}
 function pick(cx,cy){
   const r=canvas.getBoundingClientRect(),ndc=new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);
   const o=ray.ray.origin,v=ray.ray.direction;let best=null,bt=1e9;
   for(const t of TIERS){const T=S[t.key],oy=off(t.key),p=T.pos;
     for(let i=0;i<T.yaw.length;i++){const wx=p[3*i]-o.x,wy=p[3*i+1]+oy+.5-o.y,wz=p[3*i+2]-o.z,tp=wx*v.x+wy*v.y+wz*v.z;if(tp<0||tp>bt)continue;
       const d2=wx*wx+wy*wy+wz*wz-tp*tp,lim=.12+tp*.004;if(d2<lim*lim){bt=tp;best=[t.key,i]}}}
-  if(best)select(...best)}
+  if(best)select(...best,{fly:true})}
 
 /* Eingabe */
 let down=null;
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now(),yaw,pitch}});
-canvas.addEventListener('pointermove',e=>{if(down&&mode==='seat'){yaw=down.yaw+(e.clientX-down.x)*.005;pitch=Math.max(-1.25,Math.min(.7,down.pitch+(e.clientY-down.y)*.005));camera.rotation.set(pitch,yaw,0)}});
+canvas.addEventListener('pointermove',e=>{if(down&&mode==='seat'&&!tween){yaw=down.yaw+(e.clientX-down.x)*.005;pitch=Math.max(-1.25,Math.min(.7,down.pitch+(e.clientY-down.y)*.005));camera.rotation.set(pitch,yaw,0)}});
 canvas.addEventListener('pointerup',e=>{if(down&&mode==='orbit'&&!tween&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8&&performance.now()-down.t<600)pick(e.clientX,e.clientY);down=null});
-const show=s=>{for(const id of ['#seat','#find','#info'])if(id!==s&&!(s==='#seat'&&id==='#seat'))$(id).hidden=true;$(s).hidden=false};
-const hide=s=>{$(s).hidden=true};
 function setBoom(on){exT=on?1:0;$('[data-a=boom]').setAttribute('aria-pressed',on)}
 function setNight(on){night=on;$('[data-a=night]').setAttribute('aria-pressed',on);const c=on?NIGHT:DAY;scene.background.setHex(c.bg);scene.fog.color.setHex(c.fog);
   hemi.intensity=on?.35:1.5;sun.intensity=on?.15:2.2;flood.intensity=on?1.9:0;
-  roofUnder.emissive.setHex(on?0x5a0612:0);fasciaMat.emissive.setHex(on?0x8a0a1c:0);ledMat.color.setHex(on?0xff2a4a:0xb3122e);glowMat.color.setHex(on?0xff3355:0x6a6e74)}
-$('#bar').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
-  if(a==='home')home();
+  roofUnder.emissive.setHex(on?0x6a3a08:0);fasciaMat.emissive.setHex(on?0x8a0a1c:0);strutMat.emissive.setHex(on?0xb3122e:0);ledMat.color.setHex(on?0xff2a4a:0xb3122e);glowMat.color.setHex(on?0xff3355:0x6a6e74)}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button'),a=b?.dataset.a;if(!a)return;
   if(a==='boom'){setBoom(!exT);if(exT)fly(homePos().multiplyScalar(1.45).setY(185),new THREE.Vector3(0,34,0),1.2)}
-  if(a==='roof'){groups.roof.visible=!groups.roof.visible;e.target.setAttribute('aria-pressed',groups.roof.visible)}
+  if(a==='roof'){groups.roof.visible=!groups.roof.visible;b.setAttribute('aria-pressed',groups.roof.visible)}
+  if(a==='env'){env.visible=!env.visible;b.setAttribute('aria-pressed',env.visible)}
   if(a==='night')setNight(!night);
-  if(a==='find'){show('#find');fillRows()}
-  if(a==='info')show('#info')});
-$('#sClose').onclick=()=>{hide('#seat');marker.visible=false};
-$('#iClose').onclick=()=>hide('#info');
-$('#fClose').onclick=()=>hide('#find');
-$('#sView').onclick=seatView;
-$('#back').onclick=home;
+  if(a==='info'){$('#saved').hidden=true;$('#info').hidden=false}});
+$('#zoom').addEventListener('click',e=>{const z=e.target.closest('button')?.dataset.z;if(!z||tween)return;
+  if(mode==='seat'){camera.fov=z==='reset'?62:Math.max(22,Math.min(85,camera.fov*(z==='in'?.8:1.25)));camera.updateProjectionMatrix();return}
+  if(z==='reset')return home();
+  const t=controls.target.clone(),v=camera.position.clone().sub(t).multiplyScalar(z==='in'?.72:1.38),L=v.length();
+  if(L>=controls.minDistance&&L<=controls.maxDistance)fly(t.clone().add(v),t,.45)});
+$('#iClose').onclick=()=>{$('#info').hidden=true};
+$('#svClose').onclick=()=>{$('#saved').hidden=true};
+$('#view').onclick=seatView;
+$('#back').onclick=toBlock;
 
-/* Suche */
-const fB=$('#fBlock'),fR=$('#fRow'),fS=$('#fSeat'),fH=$('#fHint');
-fB.innerHTML=TIERS.map(t=>`<optgroup label="${t.name}">`+blocks.filter(b=>b.tier===t).map(b=>b.id).sort((a,b)=>parseInt(a)-parseInt(b)||a.length-b.length).map(id=>`<option>${id}</option>`).join('')+'</optgroup>').join('');
-fB.value='113';
-function fillRows(){const b=byId[fB.value],nr=b.rows.length;fR.max=nr;const r=Math.min(nr,Math.max(1,+fR.value||1));fS.max=b.rows[r-1];
-  fH.className='';fH.textContent=`Block ${b.id}: Reihen 1–${nr}, Reihe ${r} hat ${b.rows[r-1]} Plätze`}
-fB.onchange=fillRows;fR.oninput=fillRows;
-$('#find').addEventListener('submit',e=>{e.preventDefault();const b=byId[fB.value],r=+fR.value,s=+fS.value,hit=lookup.get(b.id+'|'+r+'|'+s);
-  if(!hit){fH.className='err';fH.textContent=r<1||r>b.rows.length?`Block ${b.id} hat im Modell nur ${b.rows.length} Reihen.`:`Reihe ${r} hat im Modell nur ${b.rows[r-1]} Plätze.`;return}
-  hide('#find');select(...hit)});
+/* Tabs + Tribünenplan */
+function setTab(t){tab=t;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
+  $('#plan').hidden=t!=='plan';$('#chips').hidden=t!=='3d'||mode==='seat';$('#zoom').hidden=t!=='3d';$('#seatbar').hidden=t!=='3d'||mode!=='seat';
+  renderer.setAnimationLoop(t==='3d'?frame:null)}
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>setTab(b.dataset.tab);
+{
+  const f=v=>v.toFixed(1),pp=(fi,d)=>{const[x,z]=ptf(fi,d);return f(x)+','+f(z)};
+  let h='',sur='';for(let i=0;i<NS;i+=32){const[x,z]=pt(i,0);sur+=(i?'L':'M')+f(x)+','+f(z)}
+  h+=`<path d="${sur}Z" class="sur"/><rect x="-34" y="-52.5" width="68" height="105" class="pitch"/><path d="M-34 0H34M-20.16 -52.5V-36H20.16V-52.5M-20.16 52.5V36H20.16V52.5" class="ln"/><circle r="9.15" class="ln"/>`;
+  for(const b of blocks){const t=b.tier,d1=t.key==='U'?39.6:t.d0,d2=t.d0+b.rows.length*t.tread,pts=[];
+    for(let s=0;s<=8;s++)pts.push(pp(b.a+(b.b-b.a)*s/8,d1));for(let s=8;s>=0;s--)pts.push(pp(b.a+(b.b-b.a)*s/8,d2));
+    const[lx,lz]=ptf((b.a+b.b)/2,(d1+d2)/2);
+    h+=`<g class="blk t${t.key}" data-id="${b.id}"><polygon points="${pts.join(' ')}"/><text x="${f(lx)}" y="${f(lz)}"${b.id.endsWith('V')?' style="font-size:2.6px"':''}>${b.id}</text></g>`}
+  for(const s of Object.values(STANDS)){const[x,z]=pt(tIdx((s.t0+s.t1)/2),66);h+=`<text class="stl" x="${f(x)}" y="${f(z)}">${s.lab}</text>`}
+  $('#planSvg').innerHTML=h;
+  $('#planSvg').addEventListener('click',e=>{const g=e.target.closest('.blk');if(!g)return;const b=byId[g.dataset.id];
+    sT.value=b.stand;fillB();sB.value=b.id;fillR();fillS();choose(false)});
+}
+function planMark(id){for(const g of document.querySelectorAll('.blk.on'))g.classList.remove('on');document.querySelector(`.blk[data-id="${id}"]`)?.classList.add('on')}
 
-let ignoreHash=null;
+/* Meine Plätze (nur in diesem Browser) */
+const STORE='rp3d.saved',okKey=k=>/^\d+V?\|\d+\|\d+$/.test(k);
+let saved=[];try{saved=JSON.parse(localStorage.getItem(STORE)||'[]').filter(okKey)}catch{}
+const keyOf=()=>{const[bl,r,n]=S[sel[0]].ref[sel[1]];return bl.id+'|'+r+'|'+n};
+function updSaved(){$('#nSaved').textContent=saved.length;if(sel)$('#save').textContent=saved.includes(keyOf())?'Gespeichert ★':'Platz speichern';
+  $('#svList').innerHTML=saved.length?saved.map(k=>{const[b,r,n]=k.split('|');return `<li><button data-k="${k}">Block ${b} · Reihe ${r} · Platz ${n}</button></li>`}).join(''):'<li>Noch keine Plätze gespeichert. Wähle einen Platz, öffne die Sitzsicht und tippe auf „Platz speichern“.</li>'}
+$('#save').onclick=()=>{if(!sel)return;const k=keyOf();saved=saved.includes(k)?saved.filter(x=>x!==k):[...saved,k];try{localStorage.setItem(STORE,JSON.stringify(saved))}catch{}updSaved()};
+$('#svList').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;const hit=lookup.get(k);if(hit){$('#saved').hidden=true;select(...hit);seatView()}};
+$('#bSaved').onclick=()=>{$('#info').hidden=true;$('#saved').hidden=!$('#saved').hidden};
+
 function fromHash(){const h=location.hash.slice(1);if(h===ignoreHash){ignoreHash=null;return}
-  const m=/^sitz-(\d+v?)-(\d+)-(\d+)$/i.exec(h);if(!m)return;const hit=lookup.get(m[1].toUpperCase()+'|'+m[2]+'|'+m[3]);if(hit){select(...hit,true);seatView()}}
+  const m=/^sitz-(\d+v?)-(\d+)-(\d+)$/i.exec(h);if(!m)return;const hit=lookup.get(m[1].toUpperCase()+'|'+m[2]+'|'+m[3]);if(hit){select(...hit);seatView()}}
 addEventListener('hashchange',fromHash);
 
 /* Größe + Schleife */
-function size(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-addEventListener('resize',size);size();
+function size(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  document.documentElement.style.setProperty('--ht',$('header').offsetHeight+'px');document.documentElement.style.setProperty('--pb',$('#panel').offsetHeight+'px')}
+addEventListener('resize',size);
 camera.position.copy(homePos());camera.lookAt(0,12,0);
 let last=performance.now();
 function frame(now){
@@ -492,9 +603,12 @@ function frame(now){
   if(sel&&marker.visible){const p=seatWorld(sel[0],sel[1]);marker.position.set(p.x,p.y+1.6+Math.sin(now/300)*.25,p.z)}
   renderer.render(scene,camera)}
 window.__frame=frame;
+size();
+new ResizeObserver(size).observe($('#panel'));
+window.__bt=Object.fromEntries(blocks.map(b=>[b.id,b.rows.reduce((a,c)=>a+c,0)]));
+if(/^#sitz-/i.test(location.hash))fromHash();else{const hit=lookup.get('113|14|1');if(hit)select(...hit)}
 renderer.setAnimationLoop(frame);
 $('#load').classList.add('off');
-if(location.hash)fromHash();
 }
 </script>
 </body>
