@@ -99,8 +99,10 @@ select,input{min-height:44px;font-size:16px;border-radius:10px;border:1px solid 
 <li>Reihen: Unterrang 37, Mittelrang 8, Oberrang 27 an den Längsseiten und 25 hinter den Toren (Arbeitsannahme).</li>
 <li>Sitzbreite wird so berechnet, dass die Gesamtzahl zur offiziellen Kapazität von 53.978 passt.</li>
 <li>Sitznummern laufen pro Block und Reihe von links nach rechts, vom Platz aus gesehen; echte Nummern laufen teils blockübergreifend.</li>
-<li>Der gelbe Schriftzug sitzt im Modell im Unterrang Kuzey; welche Kurve es wirklich ist, muss noch geprüft werden.</li>
-<li>Dachhöhe, Dachneigung, Fassade, Anzeigetafeln und Fachwerk sind aus Fotos angenähert. Mundlöcher und Treppen fehlen noch.</li>
+<li>Der gelbe Schriftzug sitzt im Unterrang Doğu, gegenüber von Spielertunnel und Bänken. Seine genaue Breite und Höhe sind geschätzt.</li>
+<li>Dachhöhe, Dachneigung, Fassade, Anzeigetafeln und Fachwerk sind aus Fotos angenähert.</li>
+<li>Mundlöcher sitzen mittig in jedem Block (Unterrang Reihe 13–18, Oberrang Reihe 10–13), Treppen in jedem Gang zwischen den Blöcken: Lage geschätzt.</li>
+<li>Spielertunnel und Trainerbänke stehen an der Batı-Seite, gegenüber dem Schriftzug; Form und Maße sind geschätzt.</li>
 <li>Quellen: <a href="https://www.galatasaray.org">galatasaray.org</a>, <a href="https://gsplan.org">gsplan.org</a>, <a href="https://de.wikipedia.org/wiki/Rams_Park">Wikipedia</a>.</li>
 </ul>
 </aside>
@@ -158,7 +160,7 @@ const ptf=(fi,d)=>{const i=Math.floor(fi),f=fi-i,[ax,az]=pt(i,d),[bx,bz]=pt(i+1,
 const tIdx=t=>t/TAU*NS;
 
 /* ---------- Blöcke verteilen ---------- */
-const blocks=[];
+const blocks=[],aisles=[];
 for(const tier of TIERS)for(const sk of ['W','N','E','S']){
   const st=STANDS[sk],ids=BL[tier.key][sk],i0=Math.round(tIdx(st.t0)),i1=Math.round(tIdx(st.t1));
   const dm=tier.d0+tier.tread*10,cum=[0];
@@ -166,7 +168,7 @@ for(const tier of TIERS)for(const sk of ['W','N','E','S']){
   const at=s=>{let lo=0,hi=cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;cum[m]<s?lo=m:hi=m}return i0+lo+(s-cum[lo])/((cum[hi]-cum[lo])||1)};
   const G=1.4,ws=ids.map(id=>id.endsWith('V')?.5:1),W=ws.reduce((a,b)=>a+b,0),use=cum[cum.length-1]-G*ids.length;
   let s=G/2;
-  ids.forEach((id,j)=>{const len=use*ws[j]/W;blocks.push({id,tier,stand:sk,a:at(s),b:at(s+len),rows:[],cat:cat(id)});s+=len+G});
+  ids.forEach((id,j)=>{const len=use*ws[j]/W;blocks.push({id,tier,stand:sk,a:at(s),b:at(s+len),rows:[],cat:cat(id)});s+=len+G;aisles.push({tier,fi:at(Math.min(s-G/2,cum[cum.length-1]))})});
 }
 const byId=Object.fromEntries(blocks.map(b=>[b.id,b]));
 
@@ -263,6 +265,9 @@ for(const t of TIERS){
 
 /* ---------- Sitze ---------- */
 say('Setze Sitze …');await tick();
+/* Mundlöcher (Lage geschätzt): Unterrang Reihen 13–18, Oberrang Reihen 10–13, je Block mittig */
+const VOM={L:[12,17],U:[9,12]};
+const hasVom=bl=>bl.tier.key!=='M'&&!bl.id.endsWith('V');
 function rowPoly(a,b,d){
   const fis=[a];for(let i=Math.floor(a)+1;i<b;i++)fis.push(i);fis.push(b);
   const xs=[],zs=[],cum=[0];
@@ -271,15 +276,16 @@ function rowPoly(a,b,d){
 const rowsAll=[];
 for(const bl of blocks){const t=bl.tier,nr=t.rows[bl.stand];
   for(let r=0;r<nr;r++){const d=t.d0+r*t.tread+t.tread*.5,y=t.h0+r*t.rise,poly=rowPoly(bl.a,bl.b,d);
-    const f=(t.key==='M'&&(bl.stand==='W'||bl.stand==='E'))?1.25:1;rowsAll.push({bl,r,y,poly,f})}}
-const sumL=rowsAll.reduce((s,o)=>s+o.poly.L/o.f,0);
+    const f=(t.key==='M'&&(bl.stand==='W'||bl.stand==='E'))?1.25:1;
+    const vg=hasVom(bl)&&r>=VOM[t.key][0]&&r<=VOM[t.key][1]?3.4:0;rowsAll.push({bl,r,y,poly,f,vg})}}
+const sumL=rowsAll.reduce((s,o)=>s+(o.poly.L-o.vg)/o.f,0);
 const SW=Math.min(.8,Math.max(.5,sumL/TARGET));
 
-/* Schriftzug-Maske (Unterrang Kuzey, Lage geschätzt) */
+/* Schriftzug-Maske: Unterrang Doğu, gegenüber Spielertunnel und Bänken (laut Efe) */
 const mask=document.createElement('canvas');mask.width=2400;mask.height=300;
 {const x=mask.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,2400,300);x.fillStyle='#fff';x.font='900 250px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('GALATASARAY',1200,160,2300)}
 const md2=mask.getContext('2d').getImageData(0,0,2400,300).data;
-const nI0=tIdx(STANDS.N.t0),nI1=tIdx(STANDS.N.t1);
+const nI0=tIdx(STANDS.E.t0),nI1=tIdx(STANDS.E.t1);
 const RED=col(0xb3122e),YEL=col(0xf2b51c),tmpC=new THREE.Color();
 
 const seatGeo=mergeGeometries([
@@ -289,16 +295,16 @@ const seatMat=new THREE.MeshLambertMaterial({color:0xffffff});
 const S={};for(const t of TIERS)S[t.key]={pos:[],yaw:[],ref:[],mesh:null};
 const lookup=new Map();
 for(const o of rowsAll){
-  const{bl,r,y,poly,f}=o,n=Math.round(poly.L/(SW*f));bl.rows[r]=n;if(!n)continue;
-  const sp=poly.L/n;let j=0;
-  for(let k=0;k<n;k++){const s=(k+.5)*sp;while(j<poly.cum.length-2&&poly.cum[j+1]<s)j++;
+  const{bl,r,y,poly,f,vg}=o,LU=poly.L-vg,n=Math.round(LU/(SW*f));bl.rows[r]=n;if(!n)continue;
+  const sp=LU/n;let j=0;
+  for(let k=0;k<n;k++){const s0=(k+.5)*sp,s=s0<LU/2?s0:s0+vg;while(j<poly.cum.length-2&&poly.cum[j+1]<s)j++;
     const u=(s-poly.cum[j])/((poly.cum[j+1]-poly.cum[j])||1);
     const x=poly.xs[j]+(poly.xs[j+1]-poly.xs[j])*u,z=poly.zs[j]+(poly.zs[j+1]-poly.zs[j])*u,fi=poly.fis[j]+(poly.fis[j+1]-poly.fis[j])*u;
     const[nx,nz]=nf(fi),T=S[bl.tier.key],idx=T.yaw.length;
     T.pos.push(x,y,z);T.yaw.push(Math.atan2(-nx,-nz));T.ref.push([bl,r+1,k+1,nx,nz]);
     lookup.set(bl.id+'|'+(r+1)+'|'+(k+1),[bl.tier.key,idx]);
     let c=RED;
-    if(bl.tier.key==='L'&&bl.stand==='N'&&r>=4&&r<=33){const uu=(fi-nI0)/(nI1-nI0),vv=(r-4)/29;
+    if(bl.tier.key==='L'&&bl.stand==='E'&&r>=4&&r<=33){const uu=(fi-nI0)/(nI1-nI0),vv=(r-4)/29;
       const px=Math.floor(uu*2399),py=Math.floor((1-vv)*299);if(md2[(py*2400+px)*4]>128)c=YEL}
     T.ref[idx].c=c}}
 let total=0;const dummy=new THREE.Object3D();
@@ -308,6 +314,37 @@ for(const t of TIERS){const T=S[t.key],n=T.yaw.length;total+=n;
     const v=.94+((i*7919)%13)/100;tmpC.copy(T.ref[i].c).multiplyScalar(v);m.setColorAt(i,tmpC)}
   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;T.mesh=m;groups[t.key].add(m)}
 $('#stat').textContent=`Prototyp · ${total.toLocaleString('de-DE')} Sitze im Modell · Sitzbreite ${SW.toFixed(2).replace('.',',')} m (kalibriert) · Maße teils geschätzt`;
+
+/* ---------- Treppen, Mundlöcher, Tunnel, Bänke ---------- */
+say('Baue Treppen und Mundlöcher …');await tick();
+{
+  const stepMat=new THREE.MeshLambertMaterial({color:0xc4c0b9}),darkMat=new THREE.MeshLambertMaterial({color:0x141214}),wallMat=new THREE.MeshLambertMaterial({color:0xa9a59e});
+  const place=(im,k,x,y,z,yw,sx=1,sy=1,sz=1)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,yw,0);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix)};
+  for(const t of TIERS){
+    const n=Math.max(...Object.values(t.rows)),list=aisles.filter(a=>a.tier===t);
+    const st=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,t.rise/2,t.tread/2),stepMat,list.length*n);let k=0;
+    for(const a of list){const[nx,nz]=nf(a.fi),yw=Math.atan2(-nx,-nz);
+      for(let r=0;r<n;r++){const[x,z]=ptf(a.fi,t.d0+r*t.tread+t.tread*.75);place(st,k++,x,t.h0+r*t.rise+t.rise/4,z,yw)}}
+    groups[t.key].add(st);
+    if(!VOM[t.key])continue;
+    const[r0,r1]=VOM[t.key],vb=blocks.filter(b=>b.tier===t&&hasVom(b));
+    const dk=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),darkMat,vb.length),wl=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),wallMat,vb.length*3);let w=0;
+    const dA=t.d0+r0*t.tread,dB=t.d0+(r1+1)*t.tread,yA=t.h0+r0*t.rise-1.8,yB=t.h0+r1*t.rise+.05,dm=(dA+dB)/2,len=dB-dA;
+    vb.forEach((b,i)=>{const fi=(b.a+b.b)/2,[nx,nz]=nf(fi),yw=Math.atan2(-nx,-nz),[x,z]=ptf(fi,dm),tx=-nz,tz=nx;
+      place(dk,i,x,(yA+yB)/2,z,yw,3.2,yB-yA,len);
+      for(const sgn of [-1,1])place(wl,w++,x+tx*1.7*sgn,(yA+yB+1)/2,z+tz*1.7*sgn,yw,.2,yB-yA+1,len);
+      const[fx,fz]=ptf(fi,dA+.1);place(wl,w++,fx,yB+.5,fz,yw,3.6,1,.15)});
+    dummy.scale.set(1,1,1);groups[t.key].add(dk,wl);
+  }
+  /* Spielertunnel und Trainerbänke an der Batı-Seite (Lage laut Efe gegenüber dem Schriftzug, Maße geschätzt) */
+  const red=new THREE.MeshLambertMaterial({color:0xa90432}),wht=new THREE.MeshLambertMaterial({color:0xf2efea}),glass=new THREE.MeshLambertMaterial({color:0xdfe8ee,transparent:true,opacity:.45,depthWrite:false});
+  const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);groups.L.add(o);return o};
+  box(5,3,4.6,red,-39.4,1.5,0);box(5.1,.25,4.7,wht,-39.4,3.1,0);box(.1,2.4,3.6,darkMat,-36.86,1.3,0);
+  for(const s of [1,-1]){const z=s*10.5;
+    box(2.2,.35,7,wht,-37.6,.18,z);box(.15,1.9,7,red,-38.65,1.1,z);box(2.4,.08,7.2,glass,-37.5,2.05,z);
+    for(const e of [-1,1])box(2.2,1.9,.08,glass,-37.6,1.1,z+e*3.5);
+    box(.55,.5,6.6,red,-38.2,.6,z);box(.12,.55,6.6,red,-38.45,1.05,z)}
+}
 
 /* ---------- Dach ---------- */
 say('Baue Dach …');await tick();
@@ -445,10 +482,10 @@ addEventListener('resize',size);size();
 camera.position.copy(homePos());camera.lookAt(0,12,0);
 let last=performance.now();
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const raw=(now-last)/1000,dt=Math.min(.05,raw),dtT=Math.min(.25,raw);last=now;
   ex+=(exT-ex)*Math.min(1,dt*3.2);if(Math.abs(exT-ex)<.001)ex=exT;
   groups.M.position.y=16*ex;groups.U.position.y=36*ex;groups.roof.position.y=82*ex;groups.fac.visible=ex<.08;
-  if(tween){tween.t+=dt/tween.dur;const k=Math.min(1,tween.t),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  if(tween){tween.t+=dtT/tween.dur;const k=Math.min(1,tween.t),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     camera.position.lerpVectors(tween.p0,tween.p1,e);camera.quaternion.slerpQuaternions(tween.q0,tween.q1,e);
     if(k>=1){const t=tween;tween=null;if(t.after)t.after();else{controls.target.copy(t.target);controls.enabled=true}}}
   else if(mode==='orbit')controls.update();
