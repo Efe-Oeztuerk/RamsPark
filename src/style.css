@@ -86,3 +86,23 @@ select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--
 .mgrid button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 button{transition:background-color .2s,transform .1s}button:active{transform:scale(.97)}
 #chips [data-a=goal]{background:var(--yel);color:#2a0b0f;border-color:var(--yel)}
+
+/* kompakte Leiste */
+#panel{padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:rgba(18,7,8,.78)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;max-width:720px;margin:auto;align-items:stretch}
+#pEdit{display:grid;text-align:left;line-height:1.15;padding:4px 12px;background:rgba(255,255,255,.06)}
+#pEdit small{color:var(--mute);font-size:12px}#pEdit[aria-expanded=true]{border-color:var(--yel)}
+#pSum{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;margin:0}
+#pMore{max-width:720px;margin:8px auto 0}#pInfo{font-size:13px;margin:6px 0 0}
+#chips{padding:6px 10px}#chips button{min-height:40px;font-size:14px;background:rgba(24,9,12,.75)}
+header{padding-bottom:6px}header h1{font-size:24px}.tabs{margin-top:6px}.tabs button{min-height:40px;font-size:15px}
+/* immersiv: Sitzsicht, Momente, Einlauf */
+body.imm .tabs,body.imm header p,body.imm #chips{display:none}
+body.imm header{background:linear-gradient(rgba(18,7,8,.55),rgba(18,7,8,0))}
+body.imm #zoom{opacity:.55}body.imm #zoom:hover{opacity:1}
+#seatbar button{background:rgba(24,9,12,.7);min-height:40px}
+#mbar{background:rgba(18,7,8,.78);padding-top:8px}#mNote,#mSrc{display:none}#mbar.full #mNote,#mbar.full #mSrc{display:block}
+#toast{position:fixed;left:50%;top:calc(var(--ht,100px) + 10px);transform:translateX(-50%);z-index:6;background:var(--yel);color:#2a0b0f;font-weight:600;padding:8px 14px;border-radius:10px}
+.add.all{display:grid;gap:4px;padding:12px;border:1px dashed var(--yel);border-radius:12px;margin-top:10px}.add.all span{color:var(--mute);font-size:13px}
+@media(min-width:900px){#chips{left:50%;right:auto;transform:translateX(-50%);max-width:900px}}
