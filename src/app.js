@@ -77,7 +77,7 @@ const DAY={bg:0xc9d6e2,fog:0xc9d6e2},NIGHT={bg:0x0a0c18,fog:0x0a0c18};
 scene.background=new THREE.Color(DAY.bg);scene.fog=new THREE.Fog(DAY.fog,700,3200);
 const camera=new THREE.PerspectiveCamera(50,1,.5,6000);
 const controls=new OrbitControls(camera,canvas);
-controls.enableDamping=true;controls.maxPolarAngle=1.52;controls.minDistance=15;controls.maxDistance=650;controls.target.set(0,12,0);
+controls.enableDamping=true;controls.maxPolarAngle=1.52;controls.minDistance=15;controls.maxDistance=1300;controls.target.set(0,12,0);
 scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
 const hemi=new THREE.HemisphereLight(0xffffff,0x5a5048,1.3);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffefd6,3.0);sun.position.set(-170,150,120);scene.add(sun);
@@ -358,14 +358,14 @@ const env=new THREE.Group();scene.add(env);
 try{const res=await fetch('data/umgebung.json');if(!res.ok)throw new Error(res.status);buildEnv(await res.json())}catch(e){console.warn('Umgebung nicht geladen',e)}
 function buildEnv(U){
   const phi=U.bearing*PI/180,c=Math.cos(phi),s=Math.sin(phi);env.rotation.y=phi;
-  const TR=U.terrain,Hh=(x,z)=>{if(!TR)return 0;const n=TR.n,fx=Math.max(0,Math.min(n-1.001,(x-TR.x0)/TR.step)),fz=Math.max(0,Math.min(n-1.001,(z-TR.x0)/TR.step)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,h=TR.h;
-    return (h[j*n+i]*(1-u)+h[j*n+i+1]*u)*(1-v)+(h[(j+1)*n+i]*(1-u)+h[(j+1)*n+i+1]*u)*v};
+  const TR=U.terrain,Hh=(x,z)=>{if(!TR)return 0;const nx=TR.nx||TR.n,nz=TR.nz||TR.n,z0=TR.z0??TR.x0,fx=Math.max(0,Math.min(nx-1.001,(x-TR.x0)/TR.step)),fz=Math.max(0,Math.min(nz-1.001,(z-z0)/TR.step)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,h=TR.h;
+    return (h[j*nx+i]*(1-u)+h[j*nx+i+1]*u)*(1-v)+(h[(j+1)*nx+i]*(1-u)+h[(j+1)*nx+i+1]*u)*v};
   window.__H=Hh;
   { /* Gelände aus Höhenlinien (GEM-15, CC BY 4.0), Stadionfläche eben */
     const GP=U.green.map(r=>{const o=r[0];let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<o.length;i+=2){a=Math.min(a,o[i]);b=Math.max(b,o[i]);c=Math.min(c,o[i+1]);d=Math.max(d,o[i+1])}return{o,a,b,c,d}});
     const inPoly=(x,z)=>GP.some(g=>{if(x<g.a||x>g.b||z<g.c||z>g.d)return false;let ins=false;const o=g.o;for(let i=0,j=o.length-2;i<o.length;j=i,i+=2){if((o[i+1]>z)!==(o[j+1]>z)&&x<(o[j]-o[i])*(z-o[i+1])/(o[j+1]-o[i+1])+o[i])ins=!ins}return ins});
     const dens=new Map(),cell=(x,z)=>Math.floor(x/30)+','+Math.floor(z/30);for(const[h,mh,rings]of U.buildings){const k=cell(rings[0][0],rings[0][1]);dens.set(k,(dens.get(k)||0)+1)}
-    const tg=new THREE.PlaneGeometry(1800,1800,180,180);tg.rotateX(-PI/2);const P=tg.attributes.position,cols=new Float32Array(P.count*3);
+    const tg=new THREE.PlaneGeometry(3200,3000,320,300);tg.translate(50,50,0);tg.rotateX(-PI/2);const P=tg.attributes.position,cols=new Float32Array(P.count*3);
     for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),h=Hh(x,z);P.setY(i,h-.08);const n=(Math.sin(x*.05)*Math.cos(z*.043)+Math.sin(x*.21+z*.17)*.3+1.3)*.4,r=Math.hypot(x,z),urb=dens.get(cell(x,z))||0;
       let c;if(r>120&&r<190)c=[.2+n*.1,.3+n*.08,.14];else if(inPoly(x,z))c=[.13+n*.06,.24+n*.08,.11];else if(urb>1)c=[.42+n*.08,.36+n*.06,.32];else if(r<120)c=[.5,.49,.46];else c=[.22+n*.1,.3+n*.1,.16];
       cols.set(c,i*3)}
@@ -413,7 +413,7 @@ function buildEnv(U){
     M4.compose(Vp.set(x,y,z),Qc.setFromAxisAngle(Up,Math.atan2(dx,dz)),S1);carM.setMatrixAt(k,M4);
     hp.set([x+dx*2.3,y+.7,z+dz*2.3],k*3);tp.set([x-dx*2.3,y+.8,z-dz*2.3],k*3)});
     carM.instanceMatrix.needsUpdate=true;if(headPts.visible){hg.attributes.position.needsUpdate=true;tg2.attributes.position.needsUpdate=true}};
-  window.__envNight=t=>{bldMat.emissiveIntensity=t==='night'?1:t==='eve'?.45:0;lampPts.visible=headPts.visible=tailPts.visible=t!=='day'};
+  window.__envNight=t=>{bldMat.emissiveIntensity=t==='night'?.45:t==='eve'?.25:0;lampPts.visible=headPts.visible=tailPts.visible=t!=='day'};
   const T=U.trees,keep=[];for(let i=0;i<T.length;i+=4)if(!inStad(T[i],T[i+1]))keep.push(i);
   const tm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({color:0xffffff}),keep.length);
   keep.forEach((i,k)=>{const h=Math.max(3,Math.min(30,T[i+2])),cd=Math.max(2,Math.min(18,T[i+3]));dummy.position.set(T[i],h*.6+Hh(T[i],T[i+1]),T[i+1]);dummy.rotation.set(0,0,0);dummy.scale.set(cd/2,h*.42,cd/2);dummy.updateMatrix();tm.setMatrixAt(k,dummy.matrix);
