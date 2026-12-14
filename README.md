@@ -20,3 +20,8 @@ npm run build    # fertige Seite in dist/
 
 Nicht belegte Werte sind geschätzt; die App listet sie unter „Was ist geschätzt?“.
 Der Ordner `private/` ist für Material ohne Weitergaberecht und wird von Git ignoriert.
+
+## Hinweis
+Inoffizielles Fanprojekt, nicht mit Galatasaray SK oder dem Stadionbetreiber verbunden. Keine offiziellen Logos, Wappen, Fangesänge oder Spielaufnahmen enthalten.
+
+Kartendaten © Overture Maps Foundation (ODbL). Höhenmodell Google GEM-15 und Baumhöhen Meta/WRI (CC BY 4.0).

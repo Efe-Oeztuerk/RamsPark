@@ -28,13 +28,13 @@
 <button data-a="run" data-i18n="run">Einlauf</button>
 <button data-a="boom" aria-pressed="false" data-i18n="boom">Tribünen öffnen</button>
 <button data-a="roof" aria-pressed="true" data-i18n="roof">Dach</button>
-<button data-a="night" aria-pressed="false" data-i18n="night">Nacht</button>
+<button data-a="night" aria-pressed="false">Tag</button>
 <button data-a="env" aria-pressed="true" data-i18n="env">Umgebung</button>
 <button data-a="qual" id="qual">Qualität: Auto</button>
 <button data-a="chron" data-i18n="chron">Chronik</button>
 <button data-a="info" data-i18n="info">Was ist geschätzt?</button>
 </div>
-<div id="seatbar" hidden><button id="back" data-i18n="back">← Zum Block</button><button id="save" data-i18n="save">Platz speichern</button></div>
+<div id="seatbar" hidden><button id="back" data-i18n="back">← Zum Block</button><button id="save" data-i18n="save">Platz speichern</button><button id="seatMom" data-i18n="tabMom">Momente</button></div>
 
 <section id="moms" hidden aria-label="Momente"><p data-i18n="momIntro">Tore in Rams Park, nachgestellt mit 3D-Figuren.</p><div id="momList"></div></section>
 <div id="mbar" hidden>
@@ -43,7 +43,7 @@
 <span class="cams"><button data-cam="tv" aria-pressed="true">TV</button><button data-cam="tor">Tor</button><button data-cam="spieler">Spieler</button><button data-cam="seat">Mein Platz</button></span></div>
 <p id="mNote"></p><p id="mSrc"></p>
 </div>
-<div id="tag" hidden></div>
+<div id="tags" hidden></div>
 <section id="plan" hidden aria-label="Tribünenplan"><svg id="planSvg" viewBox="-124 -134 248 268" role="img" aria-label="Tribünenplan mit allen Blöcken"></svg></section>
 
 <footer id="panel">
@@ -72,6 +72,7 @@
 <li>Anzeigetafeln: zwei Stück mit je 77,41 m² (Wikipedia); ihre Lage in den Ecken der Güney-Seite ist nach Fotos geschätzt. LED-Bänder, Flutlicht und Glasgeländer sind nach Fotos angenähert.</li>
 <li>Spieltag-Modus: Fans, Spieler, Bengalos, Pfiff und Stadionrauschen sind frei erzeugt. Echte Gesänge oder Tor-Musik gibt es nur, wenn du sie selbst unter „Eigene Klänge“ lädst; sie bleiben auf deinem Gerät.</li>
 <li>Umgebung und Ausrichtung (Längsachse ca. 34° aus Nord) aus Kartendaten. Viele Gebäude haben dort keine Höhe; sie stehen dann mit 6 m da. Das Gelände ist flach, obwohl das Stadion an einem Hang liegt.</li>
+<li>Inoffizielles Fanprojekt, nicht mit Galatasaray SK oder dem Stadionbetreiber verbunden. Keine offiziellen Logos oder Wappen.</li>
 <li>Quellen: <a href="https://www.galatasaray.org">galatasaray.org</a>, <a href="https://gsplan.org">gsplan.org</a>, <a href="https://de.wikipedia.org/wiki/Rams_Park">Wikipedia</a>.</li>
 <li>Momente: Die Tore sind mit einfachen 3D-Figuren nachgestellt. Laufwege, Ballflug, Spielrichtung und Trikotfarben der Gegner sind angenähert; Daten zu Spiel, Minute und Spielstand stammen aus den verlinkten Spielberichten.</li>
 <li>Kartendaten: © Overture Maps Foundation (ODbL); Baumhöhen: Meta und WRI (CC BY 4.0); Höhenmodell: Google GEM-15 (CC BY 4.0); Export über topoexport.com. Rasen- und Materialtexturen sind selbst erzeugt.</li>
@@ -94,6 +95,10 @@
 <p data-i18n="sndNote">Lade eigene Audio- oder Videodateien. Sie bleiben nur in diesem Browser und werden nirgends hochgeladen.</p>
 <div class="snd"><b data-i18n="sndKick">Anpfiff (z. B. Üçlü)</b><span id="nKick">–</span><input type="file" id="fKick" accept="audio/*,video/*"><div class="row"><button data-play="kick" data-i18n="test">Anhören</button><button data-del="kick" data-i18n="del">Entfernen</button></div></div>
 <div class="snd"><b data-i18n="sndGoal">Tor-Musik</b><span id="nGoal">–</span><input type="file" id="fGoal" accept="audio/*,video/*"><div class="row"><button data-play="goal" data-i18n="test">Anhören</button><button data-del="goal" data-i18n="del">Entfernen</button></div></div>
+</aside>
+<aside id="msheet" class="sheet" hidden>
+<div class="top"><h2 data-i18n="tabMom">Momente</h2><button class="x" id="msClose" aria-label="Schließen">×</button></div>
+<p>Erlebe die Tore von deinem Platz aus.</p><div id="msList"></div>
 </aside>
 <aside id="gal" class="sheet" hidden>
 <div class="top"><h2 id="galT">Galerie</h2><button class="x" id="galClose" aria-label="Schließen">×</button></div>

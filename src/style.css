@@ -69,7 +69,9 @@ select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--
 .mc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.mc button{font-weight:600}
 .mc button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .cams{display:flex;gap:6px;flex-wrap:wrap}
-#tag{position:fixed;left:0;top:0;z-index:2;pointer-events:none;background:var(--yel);color:#2a0b0f;font:700 15px "Barlow Condensed",sans-serif;padding:3px 8px;border-radius:6px;white-space:nowrap}
+#tags span{position:fixed;left:0;top:0;z-index:2;pointer-events:none;font:700 14px "Barlow Condensed",sans-serif;padding:2px 7px;border-radius:6px;white-space:nowrap;background:rgba(20,20,24,.82);color:#fff}
+#tags .sc{background:var(--yel);color:#2a0b0f;font-size:16px}#tags .gs{background:var(--red)}
+#msList{display:grid;gap:8px;margin-top:10px}
 .vrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;max-width:640px;margin:8px auto 0}.vrow #view{margin:0}
 #galBtn{font-weight:600}
 #galGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:12px}
