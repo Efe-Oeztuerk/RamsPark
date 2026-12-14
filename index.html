@@ -28,15 +28,16 @@
 <button data-a="boom" aria-pressed="false" data-i18n="boom">Tribünen öffnen</button>
 <button data-a="more" aria-label="Mehr Optionen">Mehr …</button>
 </div>
-<div id="seatbar" hidden><button id="back" data-i18n="back">← Zum Block</button><button id="save" data-i18n="save">Platz speichern</button><button id="seatMom" data-i18n="tabMom">Momente</button></div>
+<div id="seatbar" hidden><button id="back" data-i18n="back">← Zum Block</button><button id="save" data-i18n="save">Platz speichern</button><button id="seatMom" data-i18n="tabMom">Momente</button><button id="musBtn">♪ Stimmung</button></div>
 
 <section id="moms" hidden aria-label="Momente"><p data-i18n="momIntro">Tore in Rams Park, nachgestellt mit 3D-Figuren.</p><div id="momList"></div></section>
 <div id="mbar" hidden>
 <div class="mt"><div style="flex:1"><b id="mTitle"></b><p id="mMeta"></p></div><button class="x" id="mInfo" aria-label="Mehr zum Tor">i</button><button class="x" id="mClose" aria-label="Schließen">×</button></div>
-<div class="mc"><button id="mPlay" aria-label="Abspielen oder anhalten">❚❚</button><button id="mRe" aria-label="Von vorn">↺</button><button id="mSlow" aria-pressed="false">0,4×</button>
+<div class="mc"><button id="mMin" aria-label="Einklappen">⌄</button><button id="mFollow" hidden>Ball folgen</button><button id="mPlay" aria-label="Abspielen oder anhalten">❚❚</button><button id="mRe" aria-label="Von vorn">↺</button><button id="mSlow" aria-pressed="false">0,4×</button>
 <span class="cams"><button data-cam="tv" aria-pressed="true">TV</button><button data-cam="tor">Tor</button><button data-cam="spieler">Spieler</button><button data-cam="seat">Mein Platz</button></span></div>
 <p id="mNote"></p><p id="mSrc"></p>
 </div>
+<div id="mpill" hidden><button id="pPlay" aria-label="Abspielen oder anhalten">❚❚</button><button id="pOpen"><span id="pTitle"></span> ⌃</button><button id="pFollow" hidden>Ball folgen</button><button id="pClose" aria-label="Schließen">×</button></div>
 <div id="tags" hidden></div><div id="toast" hidden role="status"></div>
 <section id="plan" hidden aria-label="Tribünenplan"><svg id="planSvg" viewBox="-124 -134 248 268" role="img" aria-label="Tribünenplan mit allen Blöcken"></svg></section>
 
@@ -113,6 +114,16 @@
 <button data-a="chron" data-i18n="chron">Chronik</button>
 <button data-a="info" data-i18n="info">Was ist geschätzt?</button>
 </div>
+</aside>
+<aside id="music" class="sheet" hidden>
+<div class="top"><h2>♪ Stimmung</h2><button class="x" id="muClose" aria-label="Schließen">×</button></div>
+<p>Spiel eigene Lieder ab, während du auf deinem Platz sitzt. Sie bleiben nur in diesem Browser.</p>
+<label class="tog"><input type="checkbox" id="musCrowd" checked> Stadionrauschen</label>
+<label class="tog"><input type="checkbox" id="musLoop" checked> Alle nacheinander, in Schleife</label>
+<ul id="musList"></ul>
+<div class="row2"><button id="musAll">▶ Alle abspielen</button><button id="musStop">■ Stopp</button></div>
+<label class="add">Lieder hinzufügen<input type="file" id="musIn" accept="audio/*,video/*" multiple></label>
+<div class="urlrow"><input type="url" id="musUrl" placeholder="Link zu einer Audiodatei (https://…)" inputmode="url"><button id="musUrlAdd">Hinzufügen</button></div>
 </aside>
 <aside id="gal" class="sheet" hidden>
 <div class="top"><h2 id="galT">Galerie</h2><button class="x" id="galClose" aria-label="Schließen">×</button></div>

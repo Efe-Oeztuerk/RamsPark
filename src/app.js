@@ -570,7 +570,7 @@ const own={kick:null,goal:null},buf={},playing={};
 async function loadOwn(){for(const k of ['kick','goal']){try{own[k]=await store.get('audio',k)}catch{own[k]=null}}showOwn()}
 function showOwn(){$('#nKick').textContent=own.kick?.name||'–';$('#nGoal').textContent=own.goal?.name||'–'}
 async function playOwn(k,vol=1){if(!own[k])return;if(!AC){startCrowd();if(!AC)return}
-  try{if(!buf[k])buf[k]=await AC.decodeAudioData(await own[k].blob.arrayBuffer());playing[k]?.stop();const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=vol;s.buffer=buf[k];s.connect(g);g.connect(AC.destination);s.start();playing[k]=s}
+  try{if(!buf[k])buf[k]=await AC.decodeAudioData(await own[k].blob.arrayBuffer());playing[k]?.stop();const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=vol;s.buffer=buf[k];s.connect(g);g.connect(AC.destination);s.start();s.g=g;playing[k]=s}
   catch(e){$(k==='kick'?'#nKick':'#nGoal').textContent=(own[k]?.name||'')+' – '+L('noPlay')}}
 for(const[k,id]of [['kick','#fKick'],['goal','#fGoal']])$(id).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;own[k]={name:f.name,blob:f};delete buf[k];showOwn();try{await store.put('audio',k,own[k])}catch{}});
 $('#snd').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
@@ -578,6 +578,7 @@ $('#snd').addEventListener('click',async e=>{const b=e.target.closest('button');
   if(b.dataset.del){const k=b.dataset.del;playing[k]?.stop();own[k]=null;delete buf[k];showOwn();try{await store.del('audio',k)}catch{}}});
 $('#sdClose').onclick=()=>{$('#snd').hidden=true};
 loadOwn();
+function fadeOwn(k,sec=1.2){const s=playing[k];if(!s||!AC)return;playing[k]=null;try{s.g.gain.setTargetAtTime(0,AC.currentTime,sec/3);s.stop(AC.currentTime+sec+.2)}catch{}}
 function whistle(t0,d){const o=AC.createOscillator(),g=AC.createGain(),lf=AC.createOscillator(),lg=AC.createGain();o.frequency.value=2900;lf.frequency.value=32;lg.gain.value=160;lf.connect(lg);lg.connect(o.frequency);
   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.22,t0+.03);g.gain.setValueAtTime(.22,t0+d-.06);g.gain.linearRampToValueAtTime(0,t0+d);o.connect(g);g.connect(AC.destination);o.start(t0);lf.start(t0);o.stop(t0+d+.1);lf.stop(t0+d+.1)}
 function scream(){if(!AC||!crowd)return;const t=AC.currentTime,s=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();s.buffer=crowd.buf;s.loop=true;bp.type='bandpass';bp.frequency.value=2100;bp.Q.value=.7;
@@ -624,7 +625,7 @@ function seatView(){if(!sel)return;document.body.classList.add('imm');$('#panel'
   const look=eye.clone().add(new THREE.Vector3(dx,dy,dz).normalize().multiplyScalar(20));
   marker.visible=false;$('#chips').hidden=true;$('#seatbar').hidden=false;
   fly(eye,look,mode==='seat'?.9:1.6,()=>{mode='seat';camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);camera.fov=62;camera.updateProjectionMatrix()})}
-function leaveSeat(){$('#msheet').hidden=true;$('#save').hidden=false;if(mode!=='seat')return;document.body.classList.remove('imm');if(!mom)$('#panel').hidden=false;mode='orbit';camera.fov=50;camera.updateProjectionMatrix();$('#seatbar').hidden=true;$('#chips').hidden=tab!=='3d';marker.visible=!!sel}
+function leaveSeat(){$('#msheet').hidden=true;if(typeof mus!=='undefined'&&!mom)stopMus();$('#save').hidden=false;if(mode!=='seat')return;document.body.classList.remove('imm');if(!mom)$('#panel').hidden=false;mode='orbit';camera.fov=50;camera.updateProjectionMatrix();$('#seatbar').hidden=true;$('#chips').hidden=tab!=='3d';marker.visible=!!sel}
 function home(){leaveSeat();fly(homePos(),new THREE.Vector3(0,12,0),1.3)}
 function toBlock(){const tun=tunnelRun.on;tunnelRun.on=false;leaveSeat();if(!sel||tun)return home();const[k,i]=sel,[, , ,nx,nz]=S[k].ref[i],p=seatWorld(k,i);fly(new THREE.Vector3(p.x-nx*55,p.y+30,p.z-nz*55),p)}
 function pick(cx,cy){
@@ -640,8 +641,9 @@ function goCenter(){const d=new THREE.Vector3().subVectors(controls.target,camer
 
 /* Eingabe */
 let down=null;
-canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now(),yaw,pitch}});
-canvas.addEventListener('pointermove',e=>{if(down&&mode==='seat'&&!tween){yaw=down.yaw+(e.clientX-down.x)*.005;pitch=Math.max(-1.25,Math.min(.7,down.pitch+(e.clientY-down.y)*.005));camera.rotation.set(pitch,yaw,0)}});
+canvas.addEventListener('pointerdown',e=>{if(mode==='moment'&&mom){const eu=new THREE.Euler().setFromQuaternion(camera.quaternion,'YXZ');if(!mom.free){mom.yaw=eu.y;mom.pitch=eu.x}}down={x:e.clientX,y:e.clientY,t:performance.now(),yaw,pitch,my:mom?.yaw,mp:mom?.pitch}});
+canvas.addEventListener('pointermove',e=>{if(down&&mode==='moment'&&mom&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>4){mom.free=true;mom.yaw=down.my+(e.clientX-down.x)*.005;mom.pitch=Math.max(-1.3,Math.min(.9,down.mp+(e.clientY-down.y)*.005));$('#mFollow').hidden=$('#pFollow').hidden=false;return}
+  if(down&&mode==='seat'&&!tween){yaw=down.yaw+(e.clientX-down.x)*.005;pitch=Math.max(-1.25,Math.min(.7,down.pitch+(e.clientY-down.y)*.005));camera.rotation.set(pitch,yaw,0)}});
 canvas.addEventListener('pointerup',e=>{if(down&&mode==='orbit'&&!tween&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8&&performance.now()-down.t<600)(plan3d.on?planPick:pick)(e.clientX,e.clientY);down=null});
 function setBoom(on){exT=on?1:0;$('[data-a=boom]').setAttribute('aria-pressed',on)}
 let tod='day';
@@ -653,7 +655,7 @@ function setNight(on,t=on?'night':'day'){night=on;tod=t;const lights=t!=='day',n
   flood.intensity=t==='night'?1.9:t==='eve'?.9:0;
   roofUnder.emissive.setHex(lights?0x6a3a08:0);fasciaMat.emissive.setHex(lights?0x8a0a1c:0);strutMat.emissive.setHex(lights?0xb3122e:0);ledMat.color.setHex(lights?0xffffff:0xdddddd);glowPts.visible=lights;lodgeMat.emissiveIntensity=lights?1.1:.18;glowMat.color.setHex(lights?0xff3355:0x6a6e74);
   beams.visible=t==='night';if(window.__envNight)__envNight(t)}
-const SHEETS=['#info','#saved','#chron','#snd','#gal','#more','#msheet'];const only=id=>{for(const x of SHEETS)if(x!==id)$(x).hidden=true;if(id)$(id).hidden=!$(id).hidden};
+const SHEETS=['#info','#saved','#chron','#snd','#gal','#more','#msheet','#music'];const only=id=>{for(const x of SHEETS)if(x!==id)$(x).hidden=true;if(id)$(id).hidden=!$(id).hidden};
 function chipAct(e){const b=e.target.closest('button'),a=b?.dataset.a;if(!a)return;
   if(a==='more')return only('#more');if(b.closest('#more')&&!['roof','env','qual','sound'].includes(a))$('#more').hidden=true;
   if(a==='boom'){setBoom(!exT);if(exT)fly(homePos().multiplyScalar(1.45).setY(185),new THREE.Vector3(0,34,0),1.2)}
@@ -746,9 +748,9 @@ function applyQual(){const lv=qual===0?(mobile?1:2):qual===1?2:0;renderer.setPix
 
 /* Sprachen */
 const I18N={
- de:{sub:'Seyrantepe · İstanbul · Prototyp',tab3d:'3D-Stadion',tabPlan:'Tribünenplan',match:'Spieltag',choreo:'Choreo',goal:'Tor!',sound:'Ton',run:'Einlauf',boom:'Tribünen öffnen',roof:'Dach',night:'Nacht',env:'Umgebung',chron:'Chronik',info:'Was ist geschätzt?',qual:'Qualität',qAuto:'Auto',qHigh:'Hoch',qLow:'Niedrig',back:'← Zurück',save:'Platz speichern',savedT:'Meine Plätze',tribune:'Tribüne',block:'Block',row:'Reihe',seat:'Platz',view:'Koltuktan bak',rowHas:'Reihe {r} hat {n} Plätze',snd:'Eigene Klänge',sndNote:'Lade eigene Audio- oder Videodateien. Sie bleiben nur in diesem Browser und werden nirgends hochgeladen.',sndKick:'Anpfiff (z. B. Üçlü)',sndGoal:'Tor-Musik',test:'Anhören',del:'Entfernen',noPlay:'kann nicht abgespielt werden',L:'Unterrang',M:'Mittelrang',U:'Oberrang',tabMom:'Momente',center:'Du stehst auf dem Rasen. Schau dich um und tippe auf einen Platz.',pick:'Platz wählen',pickSub:'Tippe auf einen Sitz, einen Block im Plan oder hier',pickFirst:'Wähle zuerst einen Platz',tDay:'Tag',tEve:'Abend',tNight:'Nacht',gal:'Galerie',galEmpty:'Noch keine Fotos für diesen Block. Füge eigene Fotos hinzu; sie bleiben nur in diesem Browser.',momIntro:'Tore in Rams Park, nachgestellt mit 3D-Figuren. Bewegungen nach Spielberichten und Videos angenähert.'},
- tr:{sub:'Seyrantepe · İstanbul · Prototip',tab3d:'3B Stadyum',tabPlan:'Tribün Planı',match:'Maç Günü',choreo:'Koreografi',goal:'Gol!',sound:'Ses',run:'Sahaya Çıkış',boom:'Tribünleri aç',roof:'Çatı',night:'Gece',env:'Çevre',chron:'Tarihçe',info:'Neler tahmini?',qual:'Kalite',qAuto:'Otomatik',qHigh:'Yüksek',qLow:'Düşük',back:'← Geri',save:'Koltuğu kaydet',savedT:'Koltuklarım',tribune:'Tribün',block:'Blok',row:'Sıra',seat:'Koltuk',view:'Koltuktan bak',rowHas:'{r}. sırada {n} koltuk',snd:'Kendi sesler',sndNote:'Kendi ses veya video dosyalarını yükle. Sadece bu tarayıcıda kalır, hiçbir yere yüklenmez.',sndKick:'Başlama düdüğü (ör. Üçlü)',sndGoal:'Gol müziği',test:'Dinle',del:'Kaldır',noPlay:'oynatılamıyor',L:'Alt kat',M:'Orta kat',U:'Üst kat',tabMom:'Anlar',center:'Sahanın ortasındasın. Etrafına bak ve bir koltuğa dokun.',pick:'Koltuk seç',pickSub:'Bir koltuğa, plandaki bloğa ya da buraya dokun',pickFirst:'Önce bir koltuk seç',tDay:'Gündüz',tEve:'Akşam',tNight:'Gece',gal:'Galeri',galEmpty:'Bu blok için henüz fotoğraf yok. Kendi fotoğraflarını ekle; sadece bu tarayıcıda kalır.',momIntro:'Rams Park’ta atılan goller, 3B figürlerle canlandırıldı. Hareketler maç raporları ve videolara göre yaklaşık.'},
- en:{sub:'Seyrantepe · İstanbul · Prototype',tab3d:'3D Stadium',tabPlan:'Seating plan',match:'Matchday',choreo:'Choreo',goal:'Goal!',sound:'Sound',run:'Walk-out',boom:'Open stands',roof:'Roof',night:'Night',env:'Surroundings',chron:'History',info:'What is estimated?',qual:'Quality',qAuto:'Auto',qHigh:'High',qLow:'Low',back:'← Back',save:'Save seat',savedT:'My seats',tribune:'Stand',block:'Block',row:'Row',seat:'Seat',view:'View from seat',rowHas:'Row {r} has {n} seats',snd:'Own sounds',sndNote:'Load your own audio or video files. They stay in this browser only and are never uploaded.',sndKick:'Kick-off (e.g. Üçlü)',sndGoal:'Goal music',test:'Play',del:'Remove',noPlay:'cannot be played',L:'Lower tier',M:'Middle tier',U:'Upper tier',tabMom:'Moments',center:'You are on the pitch. Look around and tap a seat.',pick:'Choose a seat',pickSub:'Tap a seat, a block on the plan or here',pickFirst:'Choose a seat first',tDay:'Day',tEve:'Evening',tNight:'Night',gal:'Gallery',galEmpty:'No photos for this block yet. Add your own; they stay in this browser only.',momIntro:'Goals at Rams Park, recreated with 3D figures. Movements approximated from match reports and videos.'}};
+ de:{sub:'Seyrantepe · İstanbul · Prototyp',tab3d:'3D-Stadion',tabPlan:'Tribünenplan',match:'Spieltag',choreo:'Choreo',goal:'Tor!',sound:'Ton',run:'Einlauf',boom:'Tribünen öffnen',roof:'Dach',night:'Nacht',env:'Umgebung',chron:'Chronik',info:'Was ist geschätzt?',qual:'Qualität',qAuto:'Auto',qHigh:'Hoch',qLow:'Niedrig',back:'← Zurück',save:'Platz speichern',savedT:'Meine Plätze',tribune:'Tribüne',block:'Block',row:'Reihe',seat:'Platz',view:'Koltuktan bak',rowHas:'Reihe {r} hat {n} Plätze',snd:'Eigene Klänge',sndNote:'Lade eigene Audio- oder Videodateien. Sie bleiben nur in diesem Browser und werden nirgends hochgeladen.',sndKick:'Anpfiff (z. B. Üçlü)',sndGoal:'Tor-Musik',test:'Anhören',del:'Entfernen',noPlay:'kann nicht abgespielt werden',L:'Unterrang',M:'Mittelrang',U:'Oberrang',tabMom:'Momente',linkBad:'Bitte einen Link mit https:// einfügen',linkWa:'WhatsApp-Links enthalten meist keine Audiodatei. Speichere die Sprachnachricht besser in „Dateien“ und füge sie oben hinzu.',linkErr:'Dieser Link lässt sich nicht abspielen',musEmpty:'Noch keine Lieder. Füge eigene Audiodateien hinzu, zum Beispiel Fangesänge.',center:'Du stehst auf dem Rasen. Schau dich um und tippe auf einen Platz.',pick:'Platz wählen',pickSub:'Tippe auf einen Sitz, einen Block im Plan oder hier',pickFirst:'Wähle zuerst einen Platz',tDay:'Tag',tEve:'Abend',tNight:'Nacht',gal:'Galerie',galEmpty:'Noch keine Fotos für diesen Block. Füge eigene Fotos hinzu; sie bleiben nur in diesem Browser.',momIntro:'Tore in Rams Park, nachgestellt mit 3D-Figuren. Bewegungen nach Spielberichten und Videos angenähert.'},
+ tr:{sub:'Seyrantepe · İstanbul · Prototip',tab3d:'3B Stadyum',tabPlan:'Tribün Planı',match:'Maç Günü',choreo:'Koreografi',goal:'Gol!',sound:'Ses',run:'Sahaya Çıkış',boom:'Tribünleri aç',roof:'Çatı',night:'Gece',env:'Çevre',chron:'Tarihçe',info:'Neler tahmini?',qual:'Kalite',qAuto:'Otomatik',qHigh:'Yüksek',qLow:'Düşük',back:'← Geri',save:'Koltuğu kaydet',savedT:'Koltuklarım',tribune:'Tribün',block:'Blok',row:'Sıra',seat:'Koltuk',view:'Koltuktan bak',rowHas:'{r}. sırada {n} koltuk',snd:'Kendi sesler',sndNote:'Kendi ses veya video dosyalarını yükle. Sadece bu tarayıcıda kalır, hiçbir yere yüklenmez.',sndKick:'Başlama düdüğü (ör. Üçlü)',sndGoal:'Gol müziği',test:'Dinle',del:'Kaldır',noPlay:'oynatılamıyor',L:'Alt kat',M:'Orta kat',U:'Üst kat',tabMom:'Anlar',linkBad:'Lütfen https:// ile başlayan bir bağlantı ekle',linkWa:'WhatsApp bağlantılarında genelde ses dosyası olmaz. Sesli mesajı “Dosyalar”a kaydedip yukarıdan ekle.',linkErr:'Bu bağlantı çalınamıyor',musEmpty:'Henüz şarkı yok. Kendi ses dosyalarını ekle, örneğin tribün besteleri.',center:'Sahanın ortasındasın. Etrafına bak ve bir koltuğa dokun.',pick:'Koltuk seç',pickSub:'Bir koltuğa, plandaki bloğa ya da buraya dokun',pickFirst:'Önce bir koltuk seç',tDay:'Gündüz',tEve:'Akşam',tNight:'Gece',gal:'Galeri',galEmpty:'Bu blok için henüz fotoğraf yok. Kendi fotoğraflarını ekle; sadece bu tarayıcıda kalır.',momIntro:'Rams Park’ta atılan goller, 3B figürlerle canlandırıldı. Hareketler maç raporları ve videolara göre yaklaşık.'},
+ en:{sub:'Seyrantepe · İstanbul · Prototype',tab3d:'3D Stadium',tabPlan:'Seating plan',match:'Matchday',choreo:'Choreo',goal:'Goal!',sound:'Sound',run:'Walk-out',boom:'Open stands',roof:'Roof',night:'Night',env:'Surroundings',chron:'History',info:'What is estimated?',qual:'Quality',qAuto:'Auto',qHigh:'High',qLow:'Low',back:'← Back',save:'Save seat',savedT:'My seats',tribune:'Stand',block:'Block',row:'Row',seat:'Seat',view:'View from seat',rowHas:'Row {r} has {n} seats',snd:'Own sounds',sndNote:'Load your own audio or video files. They stay in this browser only and are never uploaded.',sndKick:'Kick-off (e.g. Üçlü)',sndGoal:'Goal music',test:'Play',del:'Remove',noPlay:'cannot be played',L:'Lower tier',M:'Middle tier',U:'Upper tier',tabMom:'Moments',linkBad:'Please paste a link starting with https://',linkWa:'WhatsApp links usually contain no audio file. Save the voice message to Files and add it above.',linkErr:'This link cannot be played',musEmpty:'No songs yet. Add your own audio files, for example fan chants.',center:'You are on the pitch. Look around and tap a seat.',pick:'Choose a seat',pickSub:'Tap a seat, a block on the plan or here',pickFirst:'Choose a seat first',tDay:'Day',tEve:'Evening',tNight:'Night',gal:'Gallery',galEmpty:'No photos for this block yet. Add your own; they stay in this browser only.',momIntro:'Goals at Rams Park, recreated with 3D figures. Movements approximated from match reports and videos.'}};
 let lang='de';try{lang=localStorage.getItem('rp3d.lang')||'de'}catch{}if(!I18N[lang])lang='de';
 const L=k=>I18N[lang][k]??I18N.de[k]??k;
 function setLang(l){lang=l;try{localStorage.setItem('rp3d.lang',l)}catch{}document.documentElement.lang=l;$('#lang').textContent=l.toUpperCase();
@@ -766,30 +768,37 @@ function keyAt(K,t){let i=0;while(i<K.length-2&&K[i+1][0]<t)i++;const a=K[i],b=K
  box.onclick=e=>{const b=e.target.closest('[data-m]');if(b)startMoment(MOMENTS[+b.dataset.m])};
  $('#msList').innerHTML=box.innerHTML;$('#msList').onclick=e=>{const b=e.target.closest('[data-m]');if(b)startMoment(MOMENTS[+b.dataset.m],'seat')};
  $('#seatMom').onclick=()=>{$('#msheet').hidden=!$('#msheet').hidden};$('#msClose').onclick=()=>{$('#msheet').hidden=true}}
-function startMoment(m,cam){document.body.classList.add('imm');const fromSeat=cam==='seat'&&!!sel;setTab('3d');leaveSeat();if(exT)setBoom(false);for(const id of ['#info','#saved','#chron','#snd','#gal'])$(id).hidden=true;
+function startMoment(m,cam){if(mus.audio)stopMus();const fromSeat=cam==='seat'&&!!sel;setTab('3d');leaveSeat();document.body.classList.add('imm');if(exT)setBoom(false);for(const id of ['#info','#saved','#chron','#snd','#gal'])$(id).hidden=true;
   mom={m,fromSeat,t:0,speed:mom?.speed||1,cam:cam||mom?.cam||'tv',playing:true,goalDone:false,prev:[],look:null,snap:true};
   if(!match)setMatch(true,true);wander.on=false;
   for(const s of rig.st)s.vis=false;m.actors.forEach((a,i)=>rig.kit(i,...KIT[a.team]));
   ball.visible=true;mode='moment';controls.enabled=false;tween=null;marker.visible=false;
-  $('#chips').hidden=true;$('#panel').hidden=true;$('#mbar').hidden=false;$('#tags').hidden=false;$('#tags').innerHTML=m.actors.map((a,i)=>a.n?`<span data-i="${i}" class="${a.scorer?'sc':a.team==='gs'?'gs':'op'}">${a.num?a.num+' · ':''}${a.n}</span>`:'').join('');$('#msheet').hidden=true;
+  $('#chips').hidden=true;$('#panel').hidden=true;$('#mbar').hidden=true;$('#mpill').hidden=false;$('#mFollow').hidden=$('#pFollow').hidden=true;$('#pTitle').textContent=`${m.scorer} – ${m.opp}`;$('#tags').hidden=false;$('#tags').innerHTML=m.actors.map((a,i)=>a.n?`<span data-i="${i}" class="${a.scorer?'sc':a.team==='gs'?'gs':'op'}">${a.num?a.num+' · ':''}${a.n}</span>`:'').join('');$('#msheet').hidden=true;
   $('#mTitle').textContent=`${m.scorer} – ${m.opp}`;$('#mMeta').textContent=[m.date,m.comp,m.minute?m.minute+'. Minute':'',m.score?'→ '+m.score:''].filter(Boolean).join(' · ');$('#mNote').textContent=m.note;
   $('#mSrc').innerHTML=m.src.map(u=>`<a href="${u}" target="_blank" rel="noopener">Quelle</a>`).join(' ');
   momBoard=m.board[0];drawScreen(performance.now());updMbar();size()}
-function stopMoment(){if(!mom)return;document.body.classList.remove('imm');const back=mom.fromSeat;mom=null;momBoard=null;$('#mbar').hidden=true;$('#panel').hidden=false;$('#chips').hidden=tab!=='3d';$('#tags').hidden=true;
+function stopMoment(){if(!mom)return;fadeOwn('goal',.6);$('#mpill').hidden=true;document.body.classList.remove('imm');const back=mom.fromSeat;mom=null;momBoard=null;$('#mbar').hidden=true;$('#panel').hidden=false;$('#chips').hidden=tab!=='3d';$('#tags').hidden=true;
   for(const s of rig.st)s.vis=false;rig.kit&&wander.base.forEach((b,k)=>rig.kit(k,...KIT[k<11?(k?'gs':'gsgk'):(k>11?'opp':'gk')]));wander.on=match;mode='orbit';if(back&&sel)seatView();else fly(homePos(),new THREE.Vector3(0,12,0),1.2);size()}
-function updMbar(){if(!mom)return;$('#mPlay').textContent=mom.playing?'❚❚':'▶';$('#mSlow').setAttribute('aria-pressed',mom.speed<1);
+function updMbar(){if(!mom)return;$('#mPlay').textContent=$('#pPlay').textContent=mom.playing?'❚❚':(mom.t>=mom.m.dur?'↺':'▶');$('#mSlow').setAttribute('aria-pressed',mom.speed<1);
   for(const b of document.querySelectorAll('[data-cam]'))b.setAttribute('aria-pressed',b.dataset.cam===mom.cam)}
+$('#mpill').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!mom)return;
+  if(b.id==='pPlay'){if(mom.t>=mom.m.dur){mom.t=0;mom.goalDone=false;momBoard=mom.m.board[0];mom.prev=[]}mom.playing=!mom.playing;updMbar()}
+  if(b.id==='pOpen'){$('#mpill').hidden=true;$('#mbar').hidden=false;updMbar();size()}
+  if(b.id==='pClose')stopMoment();
+  if(b.id==='pFollow'){mom.free=false;b.hidden=true;$('#mFollow').hidden=true}});
 $('#mbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!mom)return;
-  if(b.id==='mPlay'){if(mom.t>=mom.m.dur){mom.t=0;mom.goalDone=false;momBoard=mom.m.board[0]}mom.playing=!mom.playing}
-  if(b.id==='mRe'){mom.t=0;mom.goalDone=false;mom.playing=true;momBoard=mom.m.board[0];mom.prev=[]}
+  if(b.id==='mPlay'){if(mom.t>=mom.m.dur){fadeOwn('goal',.3);mom.t=0;mom.goalDone=false;momBoard=mom.m.board[0]}mom.playing=!mom.playing}
+  if(b.id==='mRe'){fadeOwn('goal',.3);mom.t=0;mom.goalDone=false;mom.playing=true;momBoard=mom.m.board[0];mom.prev=[]}
   if(b.id==='mSlow')mom.speed=mom.speed<1?1:.4;
   if(b.dataset.cam){mom.cam=b.dataset.cam;mom.look=null;mom.snap=true;if(mom.cam==='seat'&&!sel)mom.cam='tv'}
   if(b.id==='mClose')return stopMoment();
+  if(b.id==='mFollow'){mom.free=false;b.hidden=true;$('#pFollow').hidden=true}
+  if(b.id==='mMin'){$('#mbar').hidden=true;$('#mpill').hidden=false;size();return}
   if(b.id==='mInfo'){$('#mbar').classList.toggle('full');return}
   updMbar()});
 const tagV=new THREE.Vector3();
 function updMoment(now,dt){if(!mom)return;const m=mom.m;
-  if(mom.playing){mom.t+=dt*mom.speed;if(mom.t>=m.dur){mom.t=m.dur;mom.playing=false;updMbar()}}
+  if(mom.playing){mom.t+=dt*mom.speed;if(mom.t>=m.dur){mom.t=m.dur;mom.playing=false;fadeOwn('goal');updMbar()}}
   const t=mom.t,[bx,by,bz]=ballAt(m.ball,t),sd=dt*mom.speed;ball.position.set(bx,Math.max(.11,by),bz);ball.rotation.x+=sd*9;
   let sc=null;
   m.actors.forEach((a,i)=>{const s=rig.st[i],[x,z,roll,y]=keyAt(a.k,t),pv=mom.prev[i]||[x,z],sp=sd>0?Math.hypot(x-pv[0],z-pv[1])/sd:0;mom.prev[i]=[x,z];
@@ -801,7 +810,7 @@ function updMoment(now,dt){if(!mom)return;const m=mom.m;
   else if(cam==='seat'&&sel){const p=seatBase(sel[0],sel[1]);P=new THREE.Vector3(p.x,p.y+1.62,p.z)}
   else if(cam==='spieler'&&sc){P=new THREE.Vector3(sc.x-Math.sin(sc.yaw)*7,3,sc.z-Math.cos(sc.yaw)*7);Lk.set(sc.x+Math.sin(sc.yaw)*4,1.2,sc.z+Math.cos(sc.yaw)*4)}
   else P=new THREE.Vector3(-58,21,Math.max(-30,bz*.85));
-  const k=mom.snap?1:1-Math.exp(-dt*(cam==='seat'?30:3));mom.snap=false;camera.position.lerp(P,k);mom.look=(mom.look||Lk.clone()).lerp(Lk,1-Math.exp(-dt*5));camera.lookAt(mom.look);
+  const k=mom.snap?1:1-Math.exp(-dt*(cam==='seat'?30:3));mom.snap=false;camera.position.lerp(P,k);mom.look=(mom.look||Lk.clone()).lerp(Lk,1-Math.exp(-dt*5));if(mom.free){camera.rotation.order='YXZ';camera.rotation.set(mom.pitch,mom.yaw,0)}else camera.lookAt(mom.look);
   for(const el of $('#tags').children){const s=rig.st[+el.dataset.i];tagV.set(s.x,s.y+2.15,s.z).project(camera);el.style.display=tagV.z>1||Math.abs(tagV.x)>1.1||Math.abs(tagV.y)>1.1?'none':'';el.style.transform=`translate(${(tagV.x*.5+.5)*innerWidth}px,${(-tagV.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`}}
 
 /* ---------- Galerie pro Block (eigene Fotos, nur dieser Browser) ---------- */
@@ -829,6 +838,25 @@ $('#allIn').addEventListener('change',async e=>{const fs=[...e.target.files],aud
   showOwn();e.target.value='';toast(msg.length?'Geladen: '+msg.join(', '):'Keine passenden Dateien')});
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
 $('#logoDel').onclick=async()=>{try{await store.del('photos','__logo')}catch{}applyLogo(null);$('#logoName').textContent='–'};
+
+/* Stimmung in der Sitzsicht: eigene Lieder (bleiben im Browser) */
+const mus={list:[],cur:-1,audio:null,url:null};
+store.get('audio','lib').then(v=>{mus.list=v||[];showMus()}).catch(()=>{});
+function showMus(){$('#musList').innerHTML=mus.list.length?mus.list.map((t,i)=>`<li><button data-mp="${i}" class="${i===mus.cur&&mus.audio&&!mus.audio.paused?'on':''}">${i===mus.cur&&mus.audio&&!mus.audio.paused?'❚❚':'▶'}</button><span></span><button data-md="${i}" aria-label="Entfernen">×</button></li>`).join(''):`<li class="empty">${L('musEmpty')}</li>`;
+  [...$('#musList').querySelectorAll('li span')].forEach((el,i)=>el.textContent=mus.list[i].name.replace(/\.[^.]+$/,''))}
+function playMus(i){if(mus.audio){mus.audio.pause();if(mus.url)URL.revokeObjectURL(mus.url)}if(i<0||i>=mus.list.length){mus.cur=-1;mus.audio=null;return showMus()}
+  mus.cur=i;const t=mus.list[i];mus.url=t.url?null:URL.createObjectURL(t.blob);mus.audio=new Audio(t.url||mus.url);mus.audio.onerror=()=>toast(L('linkErr'));mus.audio.volume=.9;
+  mus.audio.onended=()=>playMus($('#musLoop').checked?(i+1)%mus.list.length:i+1);mus.audio.play().catch(()=>{});startCrowd();showMus()}
+function stopMus(){if(mus.audio){mus.audio.pause();if(mus.url)URL.revokeObjectURL(mus.url);mus.audio=null}mus.cur=-1;showMus()}
+$('#musList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mp){const i=+b.dataset.mp;if(i===mus.cur&&mus.audio){mus.audio.paused?mus.audio.play():mus.audio.pause();showMus()}else playMus(i)}
+  if(b.dataset.md){const i=+b.dataset.md;if(i===mus.cur)stopMus();mus.list.splice(i,1);showMus();store.put('audio','lib',mus.list).catch(()=>{})}});
+$('#musIn').addEventListener('change',e=>{for(const f of e.target.files)mus.list.push({name:f.name,blob:f});e.target.value='';showMus();store.put('audio','lib',mus.list).catch(()=>{})});
+$('#musAll').onclick=()=>playMus(0);
+$('#musUrlAdd').onclick=()=>{const u=$('#musUrl').value.trim();if(!/^https?:\/\//i.test(u))return toast(L('linkBad'));if(/whatsapp|wa\.me/i.test(u))toast(L('linkWa'));
+  let n=u.split('/').pop().split('?')[0]||'Link';try{n=decodeURIComponent(n)}catch{}mus.list.push({name:n,url:u});$('#musUrl').value='';showMus();store.put('audio','lib',mus.list).catch(()=>{})};$('#musStop').onclick=stopMus;
+$('#musCrowd').onchange=e=>{soundOn=e.target.checked;soundOn?startCrowd():stopCrowd()};
+$('#musBtn').onclick=()=>{only('#music');showMus()};$('#muClose').onclick=()=>{$('#music').hidden=true};
 
 /* Raumklang: im Innenraum lauter als draußen */
 function updCrowdPos(){if(!crowd||!AC)return;const inside=Math.hypot(camera.position.x,camera.position.z)<120&&camera.position.y<60,tgt=inside?.36:.14;
