@@ -25,3 +25,7 @@ Der Ordner `private/` ist für Material ohne Weitergaberecht und wird von Git ig
 Inoffizielles Fanprojekt, nicht mit Galatasaray SK oder dem Stadionbetreiber verbunden. Keine offiziellen Logos, Wappen, Fangesänge oder Spielaufnahmen enthalten.
 
 Kartendaten © Overture Maps Foundation (ODbL). Höhenmodell Google GEM-15 und Baumhöhen Meta/WRI (CC BY 4.0).
+
+## Online ansehen
+Nach jedem Push auf `main` baut GitHub Actions die Seite und veröffentlicht sie über GitHub Pages:
+https://efe-oeztuerk.github.io/RamsPark/
