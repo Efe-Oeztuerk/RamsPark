@@ -346,6 +346,7 @@ const strutMat=new THREE.MeshLambertMaterial({color:0xd9d4cc,emissive:0x000000})
   /* Schriftzug RAMS PARK an der Doğu-Seite (Haupteingang zum Vorplatz, Lage aus Karte und Fotos geschätzt) */
   const st=tex(1024,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#ffffff';x.font='700 104px "Barlow Condensed",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('RAMS PARK',w/2,h/2+4)});
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(30,3.75),new THREE.MeshBasicMaterial({map:st,transparent:true}));const[sx,sz]=pt(0,60.4);sg.position.set(sx,20,sz);sg.rotation.y=PI/2;groups.fac.add(sg);
+  window.logoMat=new THREE.MeshBasicMaterial({transparent:true,visible:false});for(const o of [-18.5,18.5]){const lp=new THREE.Mesh(new THREE.PlaneGeometry(4.6,4.6),logoMat);lp.position.set(sx+.05,20,sz+o);lp.rotation.y=PI/2;groups.fac.add(lp)}
   /* Tribünen-Schilder */
   for(const[k,st]of Object.entries(STANDS)){const t=tex(512,128,(x,w,h)=>{x.fillStyle='rgba(169,4,50,.92)';x.fillRect(0,0,w,h);x.fillStyle='#fdb912';x.font='700 96px "Barlow Condensed",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(st.lab,w/2,h/2+4)});
     const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t}));const[x,z]=pt(tIdx((st.t0+st.t1)/2),74);s.position.set(x,54,z);s.scale.set(22,5.5,1);groups.fac.add(s)}
@@ -485,7 +486,9 @@ function drawScreen(now){const x=scrCv.getContext('2d'),w=1024,h=456;x.textAlign
     x.font=`700 170px ${F}`;x.fillText(`GS  ${goals} – 0  GAST`,w/2,250);const m=Math.floor((now-clock0)/1000);x.font=`600 70px ${F}`;x.fillStyle='#fdb912';
     x.fillText(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),w/2,388)}
   else{x.fillStyle='#a90432';x.fillRect(10,10,w-20,h-20);x.fillStyle='#fdb912';x.font=`700 150px ${F}`;x.fillText('GALATASARAY',w/2,190);x.fillStyle='#fff';x.font=`600 80px ${F}`;x.fillText('RAMS PARK',w/2,330)}
+  if(logoImg){x.drawImage(logoImg,24,20,96,96);x.drawImage(logoImg,w-120,20,96,96)}
   scrTex.needsUpdate=true}
+let logoImg=null;
 drawLed(false);drawScreen(0);
 function setMatch(on,quiet){match=on;for(const f of Object.values(fans))f.m.visible=on;flags.visible=on;wander.on=on&&!mom;ball.visible=on;if(!on)for(const s of rig.st)s.vis=false;rig.update();clock0=performance.now();goals=0;$('[data-a=match]').setAttribute('aria-pressed',on);
   for(const a of ['choreo','goal','sound','snd'])$(`[data-a=${a}]`).hidden=!on;
@@ -638,7 +641,7 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('button'),a=b?
   if(a==='sound'){soundOn=!soundOn;b.setAttribute('aria-pressed',soundOn);soundOn?startCrowd():stopCrowd()}
   if(a==='run')tunnelRun();
   if(a==='qual'){qual=(qual+1)%3;applyQual()}
-  if(a==='snd'){for(const id of ['#saved','#info','#chron'])$(id).hidden=true;$('#snd').hidden=false}
+  if(a==='snd'||a==='snd2'){for(const id of ['#saved','#info','#chron'])$(id).hidden=true;$('#snd').hidden=false}
   if(a==='chron'){for(const id of ['#saved','#info'])$(id).hidden=true;$('#chron').hidden=false}
   if(a==='info'){$('#saved').hidden=true;$('#chron').hidden=true;$('#info').hidden=false}});
 $('#cClose').onclick=()=>{$('#chron').hidden=true};
@@ -768,6 +771,13 @@ $('#galBtn').onclick=showGal;$('#galClose').onclick=()=>{$('#gal').hidden=true};
 $('#galIn').addEventListener('change',async e=>{if(!sel)return;const bl=S[sel[0]].ref[sel[1]][0];let list=[];try{list=(await store.get('photos',bl.id))||[]}catch{}
   for(const f of e.target.files)if(f.type.startsWith('image/'))list.push({name:f.name,blob:f});try{await store.put('photos',bl.id,list)}catch{}e.target.value='';showGal()});
 $('#galGrid').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b||!sel)return;const bl=S[sel[0]].ref[sel[1]][0];let list=(await store.get('photos',bl.id))||[];list.splice(+b.dataset.del,1);await store.put('photos',bl.id,list);showGal()});
+
+/* Eigenes Logo (nur dieser Browser, wird nirgends hochgeladen) */
+async function applyLogo(blob){if(!blob){logoImg=null;logoMat.visible=false;logoMat.needsUpdate=true;drawScreen(performance.now());return}
+  try{logoImg=await createImageBitmap(blob);const t=new THREE.CanvasTexture(logoImg);t.colorSpace=THREE.SRGBColorSpace;logoMat.map=t;logoMat.visible=true;logoMat.needsUpdate=true;drawScreen(performance.now())}catch{logoImg=null}}
+store.get('photos','__logo').then(v=>v&&applyLogo(v.blob)).catch(()=>{});
+$('#logoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await store.put('photos','__logo',{name:f.name,blob:f})}catch{}applyLogo(f);$('#logoName').textContent=f.name});
+$('#logoDel').onclick=async()=>{try{await store.del('photos','__logo')}catch{}applyLogo(null);$('#logoName').textContent='–'};
 
 /* Raumklang: im Innenraum lauter als draußen */
 function updCrowdPos(){if(!crowd||!AC)return;const inside=Math.hypot(camera.position.x,camera.position.z)<120&&camera.position.y<60,tgt=inside?.36:.14;
