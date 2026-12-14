@@ -1,0 +1,674 @@
+[
+ {
+  "id": "123",
+  "tier": "L",
+  "stand": "W",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "124",
+  "tier": "L",
+  "stand": "W",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "125",
+  "tier": "L",
+  "stand": "W",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "125V",
+  "tier": "L",
+  "stand": "W",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "100",
+  "tier": "L",
+  "stand": "W",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "101",
+  "tier": "L",
+  "stand": "W",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "101V",
+  "tier": "L",
+  "stand": "W",
+  "order": 6,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "102",
+  "tier": "L",
+  "stand": "W",
+  "order": 7,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "103",
+  "tier": "L",
+  "stand": "W",
+  "order": 8,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "104",
+  "tier": "L",
+  "stand": "N",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "105",
+  "tier": "L",
+  "stand": "N",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "106",
+  "tier": "L",
+  "stand": "N",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "107",
+  "tier": "L",
+  "stand": "N",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "108",
+  "tier": "L",
+  "stand": "N",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "109",
+  "tier": "L",
+  "stand": "N",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "110",
+  "tier": "L",
+  "stand": "E",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "111",
+  "tier": "L",
+  "stand": "E",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "112",
+  "tier": "L",
+  "stand": "E",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "113",
+  "tier": "L",
+  "stand": "E",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "114",
+  "tier": "L",
+  "stand": "E",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "115",
+  "tier": "L",
+  "stand": "E",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "116",
+  "tier": "L",
+  "stand": "E",
+  "order": 6,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "117",
+  "tier": "L",
+  "stand": "S",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "118",
+  "tier": "L",
+  "stand": "S",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "119",
+  "tier": "L",
+  "stand": "S",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "120",
+  "tier": "L",
+  "stand": "S",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "121",
+  "tier": "L",
+  "stand": "S",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "122",
+  "tier": "L",
+  "stand": "S",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "223",
+  "tier": "M",
+  "stand": "W",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "224",
+  "tier": "M",
+  "stand": "W",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "225",
+  "tier": "M",
+  "stand": "W",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "200",
+  "tier": "M",
+  "stand": "W",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "201",
+  "tier": "M",
+  "stand": "W",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "202",
+  "tier": "M",
+  "stand": "W",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "203",
+  "tier": "M",
+  "stand": "W",
+  "order": 6,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "204",
+  "tier": "M",
+  "stand": "N",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "205",
+  "tier": "M",
+  "stand": "N",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "206",
+  "tier": "M",
+  "stand": "N",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "207",
+  "tier": "M",
+  "stand": "N",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "208",
+  "tier": "M",
+  "stand": "N",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "209",
+  "tier": "M",
+  "stand": "N",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "210",
+  "tier": "M",
+  "stand": "E",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "211",
+  "tier": "M",
+  "stand": "E",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "212",
+  "tier": "M",
+  "stand": "E",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "213",
+  "tier": "M",
+  "stand": "E",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "214",
+  "tier": "M",
+  "stand": "E",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "215",
+  "tier": "M",
+  "stand": "E",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "216",
+  "tier": "M",
+  "stand": "E",
+  "order": 6,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "217",
+  "tier": "M",
+  "stand": "S",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "218",
+  "tier": "M",
+  "stand": "S",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "219",
+  "tier": "M",
+  "stand": "S",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "220",
+  "tier": "M",
+  "stand": "S",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "221",
+  "tier": "M",
+  "stand": "S",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "222",
+  "tier": "M",
+  "stand": "S",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "427",
+  "tier": "U",
+  "stand": "W",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "428",
+  "tier": "U",
+  "stand": "W",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "429",
+  "tier": "U",
+  "stand": "W",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "400",
+  "tier": "U",
+  "stand": "W",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "401",
+  "tier": "U",
+  "stand": "W",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "402",
+  "tier": "U",
+  "stand": "W",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "403",
+  "tier": "U",
+  "stand": "W",
+  "order": 6,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "404",
+  "tier": "U",
+  "stand": "N",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "405",
+  "tier": "U",
+  "stand": "N",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "406",
+  "tier": "U",
+  "stand": "N",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "407",
+  "tier": "U",
+  "stand": "N",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "408",
+  "tier": "U",
+  "stand": "N",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "409",
+  "tier": "U",
+  "stand": "N",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "410",
+  "tier": "U",
+  "stand": "N",
+  "order": 6,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "411",
+  "tier": "U",
+  "stand": "N",
+  "order": 7,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "412",
+  "tier": "U",
+  "stand": "E",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "413",
+  "tier": "U",
+  "stand": "E",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "414",
+  "tier": "U",
+  "stand": "E",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "415",
+  "tier": "U",
+  "stand": "E",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "416",
+  "tier": "U",
+  "stand": "E",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "417",
+  "tier": "U",
+  "stand": "E",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "418",
+  "tier": "U",
+  "stand": "E",
+  "order": 6,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "419",
+  "tier": "U",
+  "stand": "S",
+  "order": 0,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "420",
+  "tier": "U",
+  "stand": "S",
+  "order": 1,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "421",
+  "tier": "U",
+  "stand": "S",
+  "order": 2,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "422",
+  "tier": "U",
+  "stand": "S",
+  "order": 3,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "423",
+  "tier": "U",
+  "stand": "S",
+  "order": 4,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "424",
+  "tier": "U",
+  "stand": "S",
+  "order": 5,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "425",
+  "tier": "U",
+  "stand": "S",
+  "order": 6,
+  "verified": false,
+  "source": "gsplan.org"
+ },
+ {
+  "id": "426",
+  "tier": "U",
+  "stand": "S",
+  "order": 7,
+  "verified": false,
+  "source": "gsplan.org"
+ }
+]
