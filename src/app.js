@@ -491,7 +491,7 @@ function drawScreen(now){const x=scrCv.getContext('2d'),w=1024,h=456;x.textAlign
 let logoImg=null;
 drawLed(false);drawScreen(0);
 function setMatch(on,quiet){match=on;for(const f of Object.values(fans))f.m.visible=on;flags.visible=on;wander.on=on&&!mom;ball.visible=on;if(!on)for(const s of rig.st)s.vis=false;rig.update();clock0=performance.now();goals=0;$('[data-a=match]').setAttribute('aria-pressed',on);
-  for(const a of ['choreo','goal','sound','snd'])$(`[data-a=${a}]`).hidden=!on;
+  for(const a of ['choreo','goal','sound'])$(`[data-a=${a}]`).hidden=!on;
   if(on){startCrowd();if(AC&&!quiet){whistle(AC.currentTime+.6,1.1);setTimeout(()=>match&&playOwn('kick'),1900)}}else{for(const k in playing)playing[k]?.stop();stopCrowd();setChoreo(false)}applyQual()}
 function setChoreo(on){$('[data-a=choreo]').setAttribute('aria-pressed',on);paintFans(on)}
 function goal(){if(!match)return;const now=performance.now();goals++;goalUntil=now+6000;fanU.uJump.value=.45;drawLed(true);roar();scream();playOwn('goal');
@@ -630,7 +630,9 @@ function setNight(on,t=on?'night':'day'){night=on;tod=t;const lights=t!=='day',n
   flood.intensity=t==='night'?1.9:t==='eve'?.9:0;
   roofUnder.emissive.setHex(lights?0x6a3a08:0);fasciaMat.emissive.setHex(lights?0x8a0a1c:0);strutMat.emissive.setHex(lights?0xb3122e:0);ledMat.color.setHex(lights?0xffffff:0xdddddd);glowPts.visible=lights;lodgeMat.emissiveIntensity=lights?1.1:.18;glowMat.color.setHex(lights?0xff3355:0x6a6e74);
   beams.visible=t==='night';if(window.__envNight)__envNight(t)}
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('button'),a=b?.dataset.a;if(!a)return;
+const SHEETS=['#info','#saved','#chron','#snd','#gal','#more','#msheet'];const only=id=>{for(const x of SHEETS)if(x!==id)$(x).hidden=true;if(id)$(id).hidden=!$(id).hidden};
+function chipAct(e){const b=e.target.closest('button'),a=b?.dataset.a;if(!a)return;
+  if(a==='more')return only('#more');if(b.closest('#more')&&!['roof','env','qual','sound'].includes(a))$('#more').hidden=true;
   if(a==='boom'){setBoom(!exT);if(exT)fly(homePos().multiplyScalar(1.45).setY(185),new THREE.Vector3(0,34,0),1.2)}
   if(a==='roof'){groups.roof.visible=!groups.roof.visible;b.setAttribute('aria-pressed',groups.roof.visible)}
   if(a==='env'){env.visible=!env.visible;b.setAttribute('aria-pressed',env.visible)}
@@ -641,9 +643,10 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('button'),a=b?
   if(a==='sound'){soundOn=!soundOn;b.setAttribute('aria-pressed',soundOn);soundOn?startCrowd():stopCrowd()}
   if(a==='run')tunnelRun();
   if(a==='qual'){qual=(qual+1)%3;applyQual()}
-  if(a==='snd'||a==='snd2'){for(const id of ['#saved','#info','#chron'])$(id).hidden=true;$('#snd').hidden=false}
-  if(a==='chron'){for(const id of ['#saved','#info'])$(id).hidden=true;$('#chron').hidden=false}
-  if(a==='info'){$('#saved').hidden=true;$('#chron').hidden=true;$('#info').hidden=false}});
+  if(a==='snd'||a==='snd2')only('#snd');
+  if(a==='chron')only('#chron');
+  if(a==='info')only('#info')}
+$('#chips').addEventListener('click',chipAct);$('#more').addEventListener('click',chipAct);$('#moClose').onclick=()=>{$('#more').hidden=true};
 $('#cClose').onclick=()=>{$('#chron').hidden=true};
 $('#zoom').addEventListener('click',e=>{const z=e.target.closest('button')?.dataset.z;if(!z||tween)return;
   if(mode==='seat'){camera.fov=z==='reset'?62:Math.max(22,Math.min(85,camera.fov*(z==='in'?.8:1.25)));camera.updateProjectionMatrix();return}
@@ -656,7 +659,7 @@ $('#view').onclick=seatView;
 $('#back').onclick=toBlock;
 
 /* Tabs + Tribünenplan */
-function setTab(t){if(mom&&t!=='3d')stopMoment();tab=t;$('#moms').hidden=t!=='mom';for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
+function setTab(t){if(mom&&t!=='3d')stopMoment();only(null);tab=t;$('#moms').hidden=t!=='mom';for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
   $('#plan').hidden=t!=='plan';$('#chips').hidden=t!=='3d'||mode==='seat'||!!mom;$('#zoom').hidden=t!=='3d';$('#seatbar').hidden=t!=='3d'||mode!=='seat';
   renderer.setAnimationLoop(t==='3d'?frame:null)}
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>setTab(b.dataset.tab);
@@ -683,7 +686,7 @@ function updSaved(){$('#nSaved').textContent=saved.length;if(sel)$('#save').text
   $('#svList').innerHTML=saved.length?saved.map(k=>{const[b,r,n]=k.split('|');return `<li><button data-k="${k}">Block ${b} · Reihe ${r} · Platz ${n}</button></li>`}).join(''):'<li>Noch keine Plätze gespeichert. Wähle einen Platz, öffne die Sitzsicht und tippe auf „Platz speichern“.</li>'}
 $('#save').onclick=()=>{if(!sel)return;const k=keyOf();saved=saved.includes(k)?saved.filter(x=>x!==k):[...saved,k];try{localStorage.setItem(STORE,JSON.stringify(saved))}catch{}updSaved()};
 $('#svList').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;const hit=lookup.get(k);if(hit){$('#saved').hidden=true;select(...hit);seatView()}};
-$('#bSaved').onclick=()=>{$('#info').hidden=true;$('#saved').hidden=!$('#saved').hidden};
+$('#bSaved').onclick=()=>only('#saved');
 
 function fromHash(){const h=location.hash.slice(1);if(h===ignoreHash){ignoreHash=null;return}
   const m=/^sitz-(\d+v?)-(\d+)-(\d+)$/i.exec(h);if(!m)return;const hit=lookup.get(m[1].toUpperCase()+'|'+m[2]+'|'+m[3]);if(hit){select(...hit);seatView()}}
@@ -767,7 +770,7 @@ async function showGal(){if(!sel)return;const bl=S[sel[0]].ref[sel[1]][0];$('#ga
   galUrls.forEach(u=>URL.revokeObjectURL(u));galUrls=[];let list=[];try{list=(await store.get('photos',bl.id))||[]}catch{}
   $('#galGrid').innerHTML=list.length?list.map((p,i)=>{const u=URL.createObjectURL(p.blob);galUrls.push(u);return `<figure><img src="${u}" alt=""><button data-del="${i}" aria-label="Foto entfernen">×</button></figure>`}).join(''):`<p>${L('galEmpty')}</p>`;
   for(const id of ['#info','#saved','#chron','#snd'])$(id).hidden=true;$('#gal').hidden=false}
-$('#galBtn').onclick=showGal;$('#galClose').onclick=()=>{$('#gal').hidden=true};
+$('#galBtn').onclick=()=>{if(!$('#gal').hidden)return $('#gal').hidden=true;showGal()};$('#galClose').onclick=()=>{$('#gal').hidden=true};
 $('#galIn').addEventListener('change',async e=>{if(!sel)return;const bl=S[sel[0]].ref[sel[1]][0];let list=[];try{list=(await store.get('photos',bl.id))||[]}catch{}
   for(const f of e.target.files)if(f.type.startsWith('image/'))list.push({name:f.name,blob:f});try{await store.put('photos',bl.id,list)}catch{}e.target.value='';showGal()});
 $('#galGrid').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b||!sel)return;const bl=S[sel[0]].ref[sel[1]][0];let list=(await store.get('photos',bl.id))||[];list.splice(+b.dataset.del,1);await store.put('photos',bl.id,list);showGal()});
@@ -775,8 +778,8 @@ $('#galGrid').addEventListener('click',async e=>{const b=e.target.closest('[data
 /* Eigenes Logo (nur dieser Browser, wird nirgends hochgeladen) */
 async function applyLogo(blob){if(!blob){logoImg=null;logoMat.visible=false;logoMat.needsUpdate=true;drawScreen(performance.now());return}
   try{logoImg=await createImageBitmap(blob);const t=new THREE.CanvasTexture(logoImg);t.colorSpace=THREE.SRGBColorSpace;logoMat.map=t;logoMat.visible=true;logoMat.needsUpdate=true;drawScreen(performance.now())}catch{logoImg=null}}
-store.get('photos','__logo').then(v=>v&&applyLogo(v.blob)).catch(()=>{});
-$('#logoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{await store.put('photos','__logo',{name:f.name,blob:f})}catch{}applyLogo(f);$('#logoName').textContent=f.name});
+store.get('photos','__logo').then(v=>{if(v){applyLogo(v.blob);$('#logoName').textContent=v.name}}).catch(()=>{});
+$('#logoIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#logoName').textContent=f.name;applyLogo(f);try{await store.put('photos','__logo',{name:f.name,blob:f})}catch{}});
 $('#logoDel').onclick=async()=>{try{await store.del('photos','__logo')}catch{}applyLogo(null);$('#logoName').textContent='–'};
 
 /* Raumklang: im Innenraum lauter als draußen */
@@ -797,7 +800,7 @@ function frame(now){
   const raw=(now-last)/1000,dt=Math.min(.05,raw),dtT=Math.min(.25,raw);last=now;
   ex+=(exT-ex)*Math.min(1,dt*3.2);if(Math.abs(exT-ex)<.001)ex=exT;
   groups.M.position.y=16*ex;groups.U.position.y=36*ex;groups.roof.position.y=82*ex;groups.fac.visible=ex<.08;
-  if(tween){tween.t+=dtT/tween.dur;const k=Math.min(1,tween.t),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  if(tween){tween.t+=dtT/tween.dur;const k=Math.min(1,tween.t),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     camera.position.lerpVectors(tween.p0,tween.p1,e);camera.quaternion.slerpQuaternions(tween.q0,tween.q1,e);
     if(k>=1){const t=tween;tween=null;if(t.after)t.after();else{controls.target.copy(t.target);controls.enabled=true}}}
   else if(mode==='orbit')controls.update();

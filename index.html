@@ -21,19 +21,12 @@
 <div id="zoom"><button data-z="in" aria-label="Näher">+</button><button data-z="out" aria-label="Weiter weg">−</button><button data-z="reset" aria-label="Zurücksetzen">⟲</button></div>
 <div id="chips">
 <button data-a="match" aria-pressed="false" data-i18n="match">Spieltag</button>
-<button data-a="choreo" aria-pressed="false" data-i18n="choreo" hidden>Choreo</button>
 <button data-a="goal" data-i18n="goal" hidden>Tor!</button>
-<button data-a="sound" aria-pressed="true" data-i18n="sound" hidden>Ton</button>
-<button data-a="snd" data-i18n="snd" hidden>Eigene Klänge</button>
+<button data-a="choreo" aria-pressed="false" data-i18n="choreo" hidden>Choreo</button>
+<button data-a="night" aria-pressed="false">Tag</button>
 <button data-a="run" data-i18n="run">Einlauf</button>
 <button data-a="boom" aria-pressed="false" data-i18n="boom">Tribünen öffnen</button>
-<button data-a="roof" aria-pressed="true" data-i18n="roof">Dach</button>
-<button data-a="night" aria-pressed="false">Tag</button>
-<button data-a="env" aria-pressed="true" data-i18n="env">Umgebung</button>
-<button data-a="qual" id="qual">Qualität: Auto</button>
-<button data-a="chron" data-i18n="chron">Chronik</button>
-<button data-a="snd2">Eigene Dateien</button>
-<button data-a="info" data-i18n="info">Was ist geschätzt?</button>
+<button data-a="more" aria-label="Mehr Optionen">Mehr …</button>
 </div>
 <div id="seatbar" hidden><button id="back" data-i18n="back">← Zum Block</button><button id="save" data-i18n="save">Platz speichern</button><button id="seatMom" data-i18n="tabMom">Momente</button></div>
 
@@ -101,6 +94,18 @@
 <aside id="msheet" class="sheet" hidden>
 <div class="top"><h2 data-i18n="tabMom">Momente</h2><button class="x" id="msClose" aria-label="Schließen">×</button></div>
 <p>Erlebe die Tore von deinem Platz aus.</p><div id="msList"></div>
+</aside>
+<aside id="more" class="sheet" hidden>
+<div class="top"><h2>Mehr</h2><button class="x" id="moClose" aria-label="Schließen">×</button></div>
+<div class="mgrid">
+<button data-a="roof" aria-pressed="true" data-i18n="roof">Dach</button>
+<button data-a="env" aria-pressed="true" data-i18n="env">Umgebung</button>
+<button data-a="sound" aria-pressed="true" data-i18n="sound" hidden>Ton</button>
+<button data-a="qual" id="qual">Qualität: Auto</button>
+<button data-a="snd2">Eigene Dateien</button>
+<button data-a="chron" data-i18n="chron">Chronik</button>
+<button data-a="info" data-i18n="info">Was ist geschätzt?</button>
+</div>
 </aside>
 <aside id="gal" class="sheet" hidden>
 <div class="top"><h2 id="galT">Galerie</h2><button class="x" id="galClose" aria-label="Schließen">×</button></div>

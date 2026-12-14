@@ -78,3 +78,11 @@ select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--
 #galGrid figure{margin:0;position:relative}#galGrid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
 #galGrid figure button{position:absolute;top:4px;right:4px;width:36px;min-height:36px;padding:0;background:rgba(0,0,0,.6)}
 .add{margin-top:10px;color:var(--ink)}
+
+.sheet,#plan,#moms,#mbar,#seatbar{animation:rise .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#plan,#moms{animation-name:fade}@keyframes fade{from{opacity:0}to{opacity:1}}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.mgrid button{font-weight:600}
+.mgrid button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+button{transition:background-color .2s,transform .1s}button:active{transform:scale(.97)}
+#chips [data-a=goal]{background:var(--yel);color:#2a0b0f;border-color:var(--yel)}
