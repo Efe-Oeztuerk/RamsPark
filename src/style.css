@@ -106,3 +106,6 @@ body.imm #zoom{opacity:.55}body.imm #zoom:hover{opacity:1}
 #toast{position:fixed;left:50%;top:calc(var(--ht,100px) + 10px);transform:translateX(-50%);z-index:6;background:var(--yel);color:#2a0b0f;font-weight:600;padding:8px 14px;border-radius:10px}
 .add.all{display:grid;gap:4px;padding:12px;border:1px dashed var(--yel);border-radius:12px;margin-top:10px}.add.all span{color:var(--mute);font-size:13px}
 @media(min-width:900px){#chips{left:50%;right:auto;transform:translateX(-50%);max-width:900px}}
+
+.prow{grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr)}#pSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view{white-space:nowrap;padding:0 14px}

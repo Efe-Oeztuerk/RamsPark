@@ -149,11 +149,24 @@ say('Baue Spielfeld …');await tick();
   const pitch=new THREE.Mesh(new THREE.PlaneGeometry(68,105),new THREE.MeshStandardMaterial({map:pitchTex,roughness:.92}));pitch.receiveShadow=true;
   pitch.rotation.x=-PI/2;pitch.position.y=.05;scene.add(pitch);
   const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35});
-  for(const s of [1,-1]){const goal=new THREE.Group();
-    const post=(x,y,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),white);m.position.set(x,y,0);goal.add(m)};
-    post(-3.72,1.22,.12,2.44,.12);post(3.72,1.22,.12,2.44,.12);post(0,2.44,7.56,.12,.12);
-    const net=new THREE.Mesh(new THREE.BoxGeometry(7.4,2.4,2),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.35}));net.position.set(0,1.2,s*1);goal.add(net);
-    goal.position.z=s*52.55;goal.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(goal)}
+  /* Tore nach FIFA-Maß: 7,32 × 2,44 m, Pfosten 12 cm, Torlinie bei z = ±52,5 m; Netz mit Bügeln wie auf den Stadionfotos */
+  const netTex=tex(64,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=2;x.beginPath();for(let i=0;i<=64;i+=16){x.moveTo(i,0);x.lineTo(i,64);x.moveTo(0,i);x.lineTo(64,i)}x.stroke()},true);
+  const netMat=new THREE.MeshBasicMaterial({map:netTex,transparent:true,alphaTest:.3,side:THREE.DoubleSide,depthWrite:false,opacity:.85});
+  const bar=(g,a,b,r=.06)=>{const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),12),white);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;g.add(m)};
+  const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const netPlane=(g,pts,rx,ry)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts.flatMap(p=>[p.x,p.y,p.z]),3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,rx,0,rx,ry,0,ry],2));geo.setIndex([0,1,2,0,2,3]);g.add(new THREE.Mesh(geo,netMat))};
+  for(const s of [1,-1]){const g=new THREE.Group(),hw=3.66+.06,H=2.44+.06,D=2.0,T=1.0;
+    bar(g,V3(-hw,0,0),V3(-hw,H,0));bar(g,V3(hw,0,0),V3(hw,H,0));bar(g,V3(-hw-.06,H,0),V3(hw+.06,H,0));
+    for(const x of [-hw,hw]){bar(g,V3(x,H,0),V3(x,H,T),.03);bar(g,V3(x,H,T),V3(x,0,D),.03);bar(g,V3(x,0,0),V3(x,0,D),.025)}
+    bar(g,V3(-hw,0,D),V3(hw,0,D),.025);bar(g,V3(-hw,H,T),V3(hw,H,T),.025);
+    netPlane(g,[V3(-hw,H,0),V3(hw,H,0),V3(hw,H,T),V3(-hw,H,T)],30,4);
+    netPlane(g,[V3(-hw,0,D),V3(hw,0,D),V3(hw,H,T),V3(-hw,H,T)],30,11);
+    for(const x of [-hw,hw])netPlane(g,[V3(x,0,0),V3(x,0,D),V3(x,H,T),V3(x,H,0)],8,10);
+    g.position.z=s*52.5;if(s<0)g.rotation.y=PI;scene.add(g);
+    /* Strafraum-Flaggen an den Ecken */
+    for(const x of [-34,34]){const fp=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.5,6),white);fp.position.set(x,.75,s*52.5);scene.add(fp);
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(.45,.32),new THREE.MeshStandardMaterial({color:0xfdb912,side:THREE.DoubleSide}));fl.position.set(x+(x>0?-.23:.23),1.34,s*52.5);scene.add(fl)}}
   const ads=tex(1024,64,(x,w,h)=>{x.fillStyle='#a90432';x.fillRect(0,0,w,h);x.fillStyle='#fdb912';x.font='700 40px "Barlow Condensed",Arial,sans-serif';x.textBaseline='middle';x.fillText('GALATASARAY  ·  RAMS PARK  ·  CİMBOM  ·',16,h/2+2)},true);
   const ag=geo();strip(ag,-3.2,0,-3.2,1,col(0xffffff),4,26);
   scene.add(mesh(ag,new THREE.MeshBasicMaterial({map:ads,side:THREE.DoubleSide,vertexColors:true})));window.adsTex=ads;
@@ -575,7 +588,7 @@ let mode='orbit',tab='3d',tween=null,yaw=0,pitch=0,sel=null,exT=0,ex=0,night=fal
 const marker=new THREE.Mesh(new THREE.TorusGeometry(.55,.12,8,24),new THREE.MeshBasicMaterial({color:0xfdb912}));marker.rotation.x=PI/2;marker.visible=false;scene.add(marker);
 const off=k=>groups[k].position.y;
 function homePos(){const a=innerWidth/innerHeight,f=a<1?1+(1-a)*.9:1;return new THREE.Vector3(150*f,125*f,190*f)}
-function fly(pos,target,dur=1.1,after){const t=new THREE.PerspectiveCamera();t.position.copy(pos);t.lookAt(target);
+function fly(pos,target,dur=1.1,after){const far=pos.distanceTo(target)>2;controls.minDistance=far?15:.01;controls.enableZoom=far;controls.enablePan=far;const t=new THREE.PerspectiveCamera();t.position.copy(pos);t.lookAt(target);
   tween={p0:camera.position.clone(),p1:pos.clone(),q0:camera.quaternion.clone(),q1:t.quaternion.clone(),t:0,dur,target:target.clone(),after};controls.enabled=false}
 const seatBase=(k,i)=>{const T=S[k];return new THREE.Vector3(T.pos[3*i],T.pos[3*i+1],T.pos[3*i+2])};
 const seatWorld=(k,i)=>seatBase(k,i).add(new THREE.Vector3(0,off(k),0));
@@ -620,13 +633,16 @@ function pick(cx,cy){
   for(const t of TIERS){const T=S[t.key],oy=off(t.key),p=T.pos;
     for(let i=0;i<T.yaw.length;i++){const wx=p[3*i]-o.x,wy=p[3*i+1]+oy+.5-o.y,wz=p[3*i+2]-o.z,tp=wx*v.x+wy*v.y+wz*v.z;if(tp<0||tp>bt)continue;
       const d2=wx*wx+wy*wy+wz*wz-tp*tp,lim=.12+tp*.004;if(d2<lim*lim){bt=tp;best=[t.key,i]}}}
-  if(best)select(...best,{fly:true})}
+  if(best)return select(...best,{fly:true});
+  if(v.y<0){const t=-o.y/v.y,px=o.x+v.x*t,pz=o.z+v.z*t;if(Math.abs(px)<34&&Math.abs(pz)<52.5)goCenter()}}
+function goCenter(){const d=new THREE.Vector3().subVectors(controls.target,camera.position).setY(0).normalize();if(!d.lengthSq())d.set(0,0,-1);
+  fly(new THREE.Vector3(0,1.8,0),new THREE.Vector3(d.x*.05,1.85,d.z*.05),1.6);marker.visible=false;toast(L('center'))}
 
 /* Eingabe */
 let down=null;
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now(),yaw,pitch}});
 canvas.addEventListener('pointermove',e=>{if(down&&mode==='seat'&&!tween){yaw=down.yaw+(e.clientX-down.x)*.005;pitch=Math.max(-1.25,Math.min(.7,down.pitch+(e.clientY-down.y)*.005));camera.rotation.set(pitch,yaw,0)}});
-canvas.addEventListener('pointerup',e=>{if(down&&mode==='orbit'&&!tween&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8&&performance.now()-down.t<600)pick(e.clientX,e.clientY);down=null});
+canvas.addEventListener('pointerup',e=>{if(down&&mode==='orbit'&&!tween&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8&&performance.now()-down.t<600)(plan3d.on?planPick:pick)(e.clientX,e.clientY);down=null});
 function setBoom(on){exT=on?1:0;$('[data-a=boom]').setAttribute('aria-pressed',on)}
 let tod='day';
 function setNight(on,t=on?'night':'day'){night=on;tod=t;const lights=t!=='day',nb=$('[data-a=night]');nb.setAttribute('aria-pressed',lights);nb.textContent=L({day:'tDay',eve:'tEve',night:'tNight'}[t]);
@@ -662,13 +678,14 @@ $('#zoom').addEventListener('click',e=>{const z=e.target.closest('button')?.data
   if(L>=controls.minDistance&&L<=controls.maxDistance)fly(t.clone().add(v),t,.45)});
 $('#iClose').onclick=()=>{$('#info').hidden=true};
 $('#svClose').onclick=()=>{$('#saved').hidden=true};
-$('#view').onclick=seatView;
+$('#view').onclick=()=>{if(!sel){$('#pMore').hidden=false;$('#pEdit').setAttribute('aria-expanded',true);return toast(L('pickFirst'))}seatView()};
 $('#back').onclick=toBlock;
 
 /* Tabs + Tribünenplan */
 function setTab(t){if(mom&&t!=='3d')stopMoment();only(null);tab=t;$('#moms').hidden=t!=='mom';for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
-  $('#plan').hidden=t!=='plan';$('#chips').hidden=t!=='3d'||mode==='seat'||!!mom;$('#zoom').hidden=t!=='3d';$('#seatbar').hidden=t!=='3d'||mode!=='seat';
-  renderer.setAnimationLoop(t==='3d'?frame:null)}
+  $('#plan').hidden=t!=='plan';$('#chips').hidden=t!=='3d'||mode==='seat'||!!mom;$('#zoom').hidden=t!=='3d';$('#seatbar').hidden=t==='mom'||mode!=='seat';
+  $('#plan').hidden=true;if((t==='plan')!==plan3d.on)setPlan3d(t==='plan');$('#zoom').hidden=t==='mom';
+  renderer.setAnimationLoop(t==='mom'?null:frame)}
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>setTab(b.dataset.tab);
 {
   const f=v=>v.toFixed(1),pp=(fi,d)=>{const[x,z]=ptf(fi,d);return f(x)+','+f(z)};
@@ -683,7 +700,22 @@ for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>setTab(b.da
   $('#planSvg').addEventListener('click',e=>{const g=e.target.closest('.blk');if(!g)return;const b=byId[g.dataset.id];
     sT.value=b.stand;fillB();sB.value=b.id;fillR();fillS();choose(false)});
 }
-function planMark(id){for(const g of document.querySelectorAll('.blk.on'))g.classList.remove('on');document.querySelector(`.blk[data-id="${id}"]`)?.classList.add('on')}
+/* 3D-Tribünenplan: Blockflächen und Nummern */
+const plan3d={meshes:[],labels:[],on:false,roofWas:true};
+{const COL={L:0x8e1029,M:0x64091d,U:0xb3122e};
+ for(const b of blocks){const t=b.tier,d1=t.d0+.1,d2=t.d0+b.rows.length*t.tread-.1,slope=t.rise/t.tread,P=[],I=[];
+  for(let k=0;k<=10;k++){const fi=b.a+(b.b-b.a)*k/10;for(const d of [d1,d2]){const[x,z]=ptf(fi,d);P.push(x,t.h0+(d-t.d0)*slope+1.4,z)}if(k<10){const q=k*2;I.push(q,q+1,q+2,q+1,q+3,q+2)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:COL[t.key],transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide}));m.userData.block=b;m.userData.base=COL[t.key];m.visible=false;m.renderOrder=2;groups[t.key].add(m);plan3d.meshes.push(m);
+  const fm=(b.a+b.b)/2,dm=(d1+d2)/2,[lx,lz]=ptf(fm,dm),lt=tex(128,64,(x,w,h)=>{x.fillStyle='rgba(18,7,8,.85)';x.beginPath();x.roundRect(4,8,w-8,h-16,12);x.fill();x.fillStyle='#fff';x.font=`700 34px "Barlow Condensed",Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(b.id,w/2,h/2+2)});
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,depthTest:false,transparent:true}));sp.position.set(lx,t.h0+(dm-t.d0)*slope+4,lz);sp.scale.set(b.id.endsWith('V')?7:10,5,1);sp.renderOrder=3;sp.visible=false;sp.userData.block=b;groups[t.key].add(sp);plan3d.labels.push(sp)}}
+function setPlan3d(on){plan3d.on=on;for(const m of plan3d.meshes)m.visible=on;for(const l of plan3d.labels)l.visible=on;
+  if(on){plan3d.roofWas=groups.roof.visible;groups.roof.visible=false;const a=innerWidth/innerHeight;fly(new THREE.Vector3(0,a<1?300:220,a<1?40:90),new THREE.Vector3(0,0,0),1.2)}
+  else groups.roof.visible=plan3d.roofWas}
+function planPick(cx,cy){const r=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1),camera);
+  const hit=ray.intersectObjects([...plan3d.meshes,...plan3d.labels],false)[0];if(!hit)return;const b=hit.object.userData.block;
+  sT.value=b.stand;fillB();sB.value=b.id;fillR();fillS();choose(false);$('#pMore').hidden=false;$('#pEdit').setAttribute('aria-expanded',true)}
+function planMark(id){for(const m of plan3d.meshes){const on=m.userData.block.id===id;m.material.color.setHex(on?0xfdb912:m.userData.base);m.material.opacity=on?.95:.72}for(const g of document.querySelectorAll('.blk.on'))g.classList.remove('on');document.querySelector(`.blk[data-id="${id}"]`)?.classList.add('on')}
 
 /* Meine Plätze (nur in diesem Browser) */
 const STORE='rp3d.saved',okKey=k=>/^\d+V?\|\d+\|\d+$/.test(k);
@@ -714,9 +746,9 @@ function applyQual(){const lv=qual===0?(mobile?1:2):qual===1?2:0;renderer.setPix
 
 /* Sprachen */
 const I18N={
- de:{sub:'Seyrantepe · İstanbul · Prototyp',tab3d:'3D-Stadion',tabPlan:'Tribünenplan',match:'Spieltag',choreo:'Choreo',goal:'Tor!',sound:'Ton',run:'Einlauf',boom:'Tribünen öffnen',roof:'Dach',night:'Nacht',env:'Umgebung',chron:'Chronik',info:'Was ist geschätzt?',qual:'Qualität',qAuto:'Auto',qHigh:'Hoch',qLow:'Niedrig',back:'← Zurück',save:'Platz speichern',savedT:'Meine Plätze',tribune:'Tribüne',block:'Block',row:'Reihe',seat:'Platz',view:'Koltuktan bak – Sicht vom Platz',rowHas:'Reihe {r} hat {n} Plätze',snd:'Eigene Klänge',sndNote:'Lade eigene Audio- oder Videodateien. Sie bleiben nur in diesem Browser und werden nirgends hochgeladen.',sndKick:'Anpfiff (z. B. Üçlü)',sndGoal:'Tor-Musik',test:'Anhören',del:'Entfernen',noPlay:'kann nicht abgespielt werden',L:'Unterrang',M:'Mittelrang',U:'Oberrang',tabMom:'Momente',tDay:'Tag',tEve:'Abend',tNight:'Nacht',gal:'Galerie',galEmpty:'Noch keine Fotos für diesen Block. Füge eigene Fotos hinzu; sie bleiben nur in diesem Browser.',momIntro:'Tore in Rams Park, nachgestellt mit 3D-Figuren. Bewegungen nach Spielberichten und Videos angenähert.'},
- tr:{sub:'Seyrantepe · İstanbul · Prototip',tab3d:'3B Stadyum',tabPlan:'Tribün Planı',match:'Maç Günü',choreo:'Koreografi',goal:'Gol!',sound:'Ses',run:'Sahaya Çıkış',boom:'Tribünleri aç',roof:'Çatı',night:'Gece',env:'Çevre',chron:'Tarihçe',info:'Neler tahmini?',qual:'Kalite',qAuto:'Otomatik',qHigh:'Yüksek',qLow:'Düşük',back:'← Geri',save:'Koltuğu kaydet',savedT:'Koltuklarım',tribune:'Tribün',block:'Blok',row:'Sıra',seat:'Koltuk',view:'Koltuktan bak',rowHas:'{r}. sırada {n} koltuk',snd:'Kendi sesler',sndNote:'Kendi ses veya video dosyalarını yükle. Sadece bu tarayıcıda kalır, hiçbir yere yüklenmez.',sndKick:'Başlama düdüğü (ör. Üçlü)',sndGoal:'Gol müziği',test:'Dinle',del:'Kaldır',noPlay:'oynatılamıyor',L:'Alt kat',M:'Orta kat',U:'Üst kat',tabMom:'Anlar',tDay:'Gündüz',tEve:'Akşam',tNight:'Gece',gal:'Galeri',galEmpty:'Bu blok için henüz fotoğraf yok. Kendi fotoğraflarını ekle; sadece bu tarayıcıda kalır.',momIntro:'Rams Park’ta atılan goller, 3B figürlerle canlandırıldı. Hareketler maç raporları ve videolara göre yaklaşık.'},
- en:{sub:'Seyrantepe · İstanbul · Prototype',tab3d:'3D Stadium',tabPlan:'Seating plan',match:'Matchday',choreo:'Choreo',goal:'Goal!',sound:'Sound',run:'Walk-out',boom:'Open stands',roof:'Roof',night:'Night',env:'Surroundings',chron:'History',info:'What is estimated?',qual:'Quality',qAuto:'Auto',qHigh:'High',qLow:'Low',back:'← Back',save:'Save seat',savedT:'My seats',tribune:'Stand',block:'Block',row:'Row',seat:'Seat',view:'View from seat',rowHas:'Row {r} has {n} seats',snd:'Own sounds',sndNote:'Load your own audio or video files. They stay in this browser only and are never uploaded.',sndKick:'Kick-off (e.g. Üçlü)',sndGoal:'Goal music',test:'Play',del:'Remove',noPlay:'cannot be played',L:'Lower tier',M:'Middle tier',U:'Upper tier',tabMom:'Moments',tDay:'Day',tEve:'Evening',tNight:'Night',gal:'Gallery',galEmpty:'No photos for this block yet. Add your own; they stay in this browser only.',momIntro:'Goals at Rams Park, recreated with 3D figures. Movements approximated from match reports and videos.'}};
+ de:{sub:'Seyrantepe · İstanbul · Prototyp',tab3d:'3D-Stadion',tabPlan:'Tribünenplan',match:'Spieltag',choreo:'Choreo',goal:'Tor!',sound:'Ton',run:'Einlauf',boom:'Tribünen öffnen',roof:'Dach',night:'Nacht',env:'Umgebung',chron:'Chronik',info:'Was ist geschätzt?',qual:'Qualität',qAuto:'Auto',qHigh:'Hoch',qLow:'Niedrig',back:'← Zurück',save:'Platz speichern',savedT:'Meine Plätze',tribune:'Tribüne',block:'Block',row:'Reihe',seat:'Platz',view:'Koltuktan bak',rowHas:'Reihe {r} hat {n} Plätze',snd:'Eigene Klänge',sndNote:'Lade eigene Audio- oder Videodateien. Sie bleiben nur in diesem Browser und werden nirgends hochgeladen.',sndKick:'Anpfiff (z. B. Üçlü)',sndGoal:'Tor-Musik',test:'Anhören',del:'Entfernen',noPlay:'kann nicht abgespielt werden',L:'Unterrang',M:'Mittelrang',U:'Oberrang',tabMom:'Momente',center:'Du stehst auf dem Rasen. Schau dich um und tippe auf einen Platz.',pick:'Platz wählen',pickSub:'Tippe auf einen Sitz, einen Block im Plan oder hier',pickFirst:'Wähle zuerst einen Platz',tDay:'Tag',tEve:'Abend',tNight:'Nacht',gal:'Galerie',galEmpty:'Noch keine Fotos für diesen Block. Füge eigene Fotos hinzu; sie bleiben nur in diesem Browser.',momIntro:'Tore in Rams Park, nachgestellt mit 3D-Figuren. Bewegungen nach Spielberichten und Videos angenähert.'},
+ tr:{sub:'Seyrantepe · İstanbul · Prototip',tab3d:'3B Stadyum',tabPlan:'Tribün Planı',match:'Maç Günü',choreo:'Koreografi',goal:'Gol!',sound:'Ses',run:'Sahaya Çıkış',boom:'Tribünleri aç',roof:'Çatı',night:'Gece',env:'Çevre',chron:'Tarihçe',info:'Neler tahmini?',qual:'Kalite',qAuto:'Otomatik',qHigh:'Yüksek',qLow:'Düşük',back:'← Geri',save:'Koltuğu kaydet',savedT:'Koltuklarım',tribune:'Tribün',block:'Blok',row:'Sıra',seat:'Koltuk',view:'Koltuktan bak',rowHas:'{r}. sırada {n} koltuk',snd:'Kendi sesler',sndNote:'Kendi ses veya video dosyalarını yükle. Sadece bu tarayıcıda kalır, hiçbir yere yüklenmez.',sndKick:'Başlama düdüğü (ör. Üçlü)',sndGoal:'Gol müziği',test:'Dinle',del:'Kaldır',noPlay:'oynatılamıyor',L:'Alt kat',M:'Orta kat',U:'Üst kat',tabMom:'Anlar',center:'Sahanın ortasındasın. Etrafına bak ve bir koltuğa dokun.',pick:'Koltuk seç',pickSub:'Bir koltuğa, plandaki bloğa ya da buraya dokun',pickFirst:'Önce bir koltuk seç',tDay:'Gündüz',tEve:'Akşam',tNight:'Gece',gal:'Galeri',galEmpty:'Bu blok için henüz fotoğraf yok. Kendi fotoğraflarını ekle; sadece bu tarayıcıda kalır.',momIntro:'Rams Park’ta atılan goller, 3B figürlerle canlandırıldı. Hareketler maç raporları ve videolara göre yaklaşık.'},
+ en:{sub:'Seyrantepe · İstanbul · Prototype',tab3d:'3D Stadium',tabPlan:'Seating plan',match:'Matchday',choreo:'Choreo',goal:'Goal!',sound:'Sound',run:'Walk-out',boom:'Open stands',roof:'Roof',night:'Night',env:'Surroundings',chron:'History',info:'What is estimated?',qual:'Quality',qAuto:'Auto',qHigh:'High',qLow:'Low',back:'← Back',save:'Save seat',savedT:'My seats',tribune:'Stand',block:'Block',row:'Row',seat:'Seat',view:'View from seat',rowHas:'Row {r} has {n} seats',snd:'Own sounds',sndNote:'Load your own audio or video files. They stay in this browser only and are never uploaded.',sndKick:'Kick-off (e.g. Üçlü)',sndGoal:'Goal music',test:'Play',del:'Remove',noPlay:'cannot be played',L:'Lower tier',M:'Middle tier',U:'Upper tier',tabMom:'Moments',center:'You are on the pitch. Look around and tap a seat.',pick:'Choose a seat',pickSub:'Tap a seat, a block on the plan or here',pickFirst:'Choose a seat first',tDay:'Day',tEve:'Evening',tNight:'Night',gal:'Gallery',galEmpty:'No photos for this block yet. Add your own; they stay in this browser only.',momIntro:'Goals at Rams Park, recreated with 3D figures. Movements approximated from match reports and videos.'}};
 let lang='de';try{lang=localStorage.getItem('rp3d.lang')||'de'}catch{}if(!I18N[lang])lang='de';
 const L=k=>I18N[lang][k]??I18N.de[k]??k;
 function setLang(l){lang=l;try{localStorage.setItem('rp3d.lang',l)}catch{}document.documentElement.lang=l;$('#lang').textContent=l.toUpperCase();
@@ -779,7 +811,7 @@ async function showGal(){if(!sel)return;const bl=S[sel[0]].ref[sel[1]][0];$('#ga
   $('#galGrid').innerHTML=list.length?list.map((p,i)=>{const u=URL.createObjectURL(p.blob);galUrls.push(u);return `<figure><img src="${u}" alt=""><button data-del="${i}" aria-label="Foto entfernen">×</button></figure>`}).join(''):`<p>${L('galEmpty')}</p>`;
   for(const id of ['#info','#saved','#chron','#snd'])$(id).hidden=true;$('#gal').hidden=false}
 $('#pEdit').onclick=()=>{const o=$('#pMore').hidden;$('#pMore').hidden=!o;$('#pEdit').setAttribute('aria-expanded',o)};
-$('#galBtn').onclick=()=>{if(!$('#gal').hidden)return $('#gal').hidden=true;showGal()};$('#galClose').onclick=()=>{$('#gal').hidden=true};
+$('#galBtn').onclick=()=>{if(!sel)return toast(L('pickFirst'));if(!$('#gal').hidden)return $('#gal').hidden=true;showGal()};$('#galClose').onclick=()=>{$('#gal').hidden=true};
 $('#galIn').addEventListener('change',async e=>{if(!sel)return;const bl=S[sel[0]].ref[sel[1]][0];let list=[];try{list=(await store.get('photos',bl.id))||[]}catch{}
   for(const f of e.target.files)if(f.type.startsWith('image/'))list.push({name:f.name,blob:f});try{await store.put('photos',bl.id,list)}catch{}e.target.value='';showGal()});
 $('#galGrid').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b||!sel)return;const bl=S[sel[0]].ref[sel[1]][0];let list=(await store.get('photos',bl.id))||[];list.splice(+b.dataset.del,1);await store.put('photos',bl.id,list);showGal()});
@@ -826,12 +858,13 @@ function frame(now){
   updFx(now,dt);updMoment(now,dt);if(window.__envUpd&&env.visible)__envUpd(dt);clouds.rotation.y+=dt*.002;flagU.uTime.value=now/1000;updCrowdPos();
   if(sel&&marker.visible){const p=seatWorld(sel[0],sel[1]);marker.position.set(p.x,p.y+1.6+Math.sin(now/300)*.25,p.z)}
   renderer.render(scene,camera)}
-window.__frame=frame;
+window.__frame=frame;window.__proj=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(camera);return[(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight]};
 size();
 new ResizeObserver(size).observe($('#panel'));
 setLang(lang);
 window.__bt=Object.fromEntries(blocks.map(b=>[b.id,b.rows.reduce((a,c)=>a+c,0)]));
-if(/^#sitz-/i.test(location.hash))fromHash();else{const hit=lookup.get('113|14|1');if(hit)select(...hit)}
+sT.value='E';fillB();fillR();fillS();$('#pSum').textContent=L('pick');$('#pSub').textContent=L('pickSub');
+if(/^#sitz-/i.test(location.hash))fromHash();
 renderer.setAnimationLoop(frame);
 $('#load').classList.add('off');
 }
